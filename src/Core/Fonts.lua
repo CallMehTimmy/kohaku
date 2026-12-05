@@ -66,6 +66,7 @@ function Fonts.load(folder, name, sources)
 			faces = {
 				{ name = "Regular", weight = 400, style = "normal", assetId = regular },
 				{ name = "Medium", weight = 500, style = "normal", assetId = regular },
+				{ name = "SemiBold", weight = 600, style = "normal", assetId = bold },
 				{ name = "Bold", weight = 700, style = "normal", assetId = bold },
 			},
 		}))

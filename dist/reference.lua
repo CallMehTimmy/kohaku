@@ -376,6 +376,7 @@ function Fonts.load(folder, name, sources)
 			faces = {
 				{ name = "Regular", weight = 400, style = "normal", assetId = regular },
 				{ name = "Medium", weight = 500, style = "normal", assetId = regular },
+				{ name = "SemiBold", weight = 600, style = "normal", assetId = bold },
 				{ name = "Bold", weight = 700, style = "normal", assetId = bold },
 			},
 		}))
@@ -783,10 +784,28 @@ function Renderer:Text(token, properties, bold)
 	label.TextColor3 = Color3.new(0, 0, 0)
 	label.TextTransparency = 0.2
 
+	local outline = Instance.new("UIStroke")
+	outline.Name = "Outline"
+	outline.Color = Color3.new(0, 0, 0)
+	outline.Thickness = 1.5
+	outline.Transparency = 0.15
+	outline.LineJoinMode = Enum.LineJoinMode.Round
+	outline.Parent = label
+
 	local face = textLabel()
 	face.Name = "Face"
-	face.Position = UDim2.fromOffset(-1, -1)
+	face.Position = UDim2.fromOffset(0, -1)
 	face.Size = UDim2.fromScale(1, 1)
+
+	local weight = Instance.new("UIStroke")
+	weight.Name = "Weight"
+	weight.Thickness = 0.35
+	weight.Transparency = 0.2
+	weight.LineJoinMode = Enum.LineJoinMode.Round
+	weight.Parent = face
+	face:GetPropertyChangedSignal("TextColor3"):Connect(function()
+		weight.Color = face.TextColor3
+	end)
 
 	self.Theme:BindText(label, bold)
 	self.Theme:BindText(face, bold)
@@ -803,6 +822,7 @@ function Renderer:Text(token, properties, bold)
 	for property in MIRRORED do
 		face[property] = label[property]
 	end
+	weight.Color = face.TextColor3
 	face.Parent = label
 	return label
 end
@@ -1325,7 +1345,7 @@ function Theme:BindText(label, bold)
 end
 
 function Theme:GetFont(bold)
-	return Font.new(Theme.Fonts[self.FontName], bold and Enum.FontWeight.Bold or Enum.FontWeight.Medium)
+	return Font.new(Theme.Fonts[self.FontName], bold and Enum.FontWeight.SemiBold or Enum.FontWeight.Regular)
 end
 
 function Theme:_accentSequence()

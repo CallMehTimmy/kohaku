@@ -171,7 +171,7 @@ function Theme:BindText(label, bold)
 end
 
 function Theme:GetFont(bold)
-	return Font.new(Theme.Fonts[self.FontName], bold and Enum.FontWeight.Bold or Enum.FontWeight.Medium)
+	return Font.new(Theme.Fonts[self.FontName], bold and Enum.FontWeight.SemiBold or Enum.FontWeight.Regular)
 end
 
 function Theme:_accentSequence()
