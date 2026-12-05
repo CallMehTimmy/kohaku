@@ -174,7 +174,7 @@ local function buildMenu(library, window, section)
 			animator.Style = Enum.EasingStyle[value]
 		end,
 	})
-	section:AddDropdown({
+	library.FontDropdown = section:AddDropdown({
 		Text = "Font",
 		Options = Theme.FontOrder,
 		Default = theme.FontName,

@@ -1,6 +1,7 @@
 local Players = game:GetService("Players")
 
 local Animator = require("@self/Animation/Animator")
+local Fonts = require("@self/Core/Fonts")
 local Keybinds = require("@self/Core/Keybinds")
 local Overlay = require("@self/Core/Overlay")
 local Renderer = require("@self/Core/Renderer")
@@ -151,6 +152,30 @@ function Library:SetTheme(name)
 	self.Theme:Apply(name)
 end
 
+function Library:AddFont(name, sources, apply)
+	local family, reason = Fonts.load(self.Folder .. "/fonts", name, sources)
+	if not family then
+		return false, reason
+	end
+
+	Theme.Fonts[name] = family
+	if not table.find(Theme.FontOrder, name) then
+		table.insert(Theme.FontOrder, name)
+	end
+	if self.FontDropdown then
+		self.FontDropdown:SetOptions(Theme.FontOrder, true)
+	end
+	if apply then
+		self:_ensure()
+		if self.FontDropdown then
+			self.FontDropdown:Set(name)
+		else
+			self.Theme:SetFont(name)
+		end
+	end
+	return true
+end
+
 function Library:SaveConfig(name)
 	self.State:Write(name, self.State:Export())
 end
@@ -186,7 +211,7 @@ function Library:Unload()
 	self.ThemeStore:Destroy()
 	self.Theme:Destroy()
 	self.Gui:Destroy()
-	self._colorPopup, self._modeMenu = nil, nil
+	self._colorPopup, self._modeMenu, self.FontDropdown = nil, nil, nil
 
 	self.Unloaded:Fire()
 end

@@ -130,6 +130,7 @@ Group:AddToggle({ Text = "Filled" })
 Library:Notify(title, text, duration)
 Library:SetTheme("Tokyo Night")
 Library:SetScale(1.25)
+Library:AddFont(name, url, apply) -- or { Regular = url, Bold = url }, or file paths
 Library:SaveConfig(name)
 Library:LoadConfig(name)
 Library:Unload()
@@ -148,6 +149,7 @@ Only `loadstring` and `game:HttpGet` are needed to run it. Everything else is op
 | `gethui` | hiding the gui | falls back to CoreGui, then PlayerGui |
 | `writefile` / `readfile` | saving configs and themes | kept in memory for the session |
 | `listfiles` | listing saved configs | tracked in an index file |
+| `getcustomasset` | custom fonts with `AddFont` | returns `false`, built-in fonts stay |
 | `isfile` / `isfolder` / `makefolder` / `delfile` | file checks and cleanup | handled with fallbacks |
 
 You can also pass your own parent: `Library:CreateWindow({ Parent = someGui })`.
