@@ -1,5 +1,6 @@
 local BaseComponent = require("./BaseComponent")
 local OptionList = require("./OptionList")
+local Text = require("../Utilities/Text")
 
 local Dropdown = setmetatable({}, { __index = BaseComponent })
 Dropdown.__index = Dropdown
@@ -110,7 +111,7 @@ function Dropdown:_render()
 	end
 
 	local empty = #names == 0
-	self.ValueLabel.Text = empty and (self.Options.Placeholder or "None") or table.concat(names, ", ")
+	Text.set(self.ValueLabel, empty and (self.Options.Placeholder or "None") or table.concat(names, ", "))
 	self.Ctx.Theme:Bind(self.ValueLabel, "TextColor3", empty and "TextDim" or "Text")
 	self.List:SetSelected(self._selected)
 

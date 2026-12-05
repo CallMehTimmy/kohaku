@@ -2,6 +2,7 @@ local Dragger = require("./Dragger")
 local Maid = require("../Utilities/Maid")
 local Tab = require("../Components/Tab")
 local TabBar = require("../Components/TabBar")
+local Text = require("../Utilities/Text")
 
 local Window = {}
 Window.__index = Window
@@ -308,7 +309,7 @@ function Window:SetVisible(visible)
 end
 
 function Window:SetConfigName(name)
-	self.ConfigLabel.Text = "Config: " .. name
+	Text.set(self.ConfigLabel, "Config: " .. name)
 end
 
 function Window:ResetPosition()

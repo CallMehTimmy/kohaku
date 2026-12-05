@@ -1,4 +1,5 @@
 local BaseComponent = require("./BaseComponent")
+local Text = require("../Utilities/Text")
 
 local Table = setmetatable({}, { __index = BaseComponent })
 Table.__index = Table
@@ -122,7 +123,7 @@ function Table:SetCell(row, column, text, color)
 
 	self.Rows[row][column] = text
 	local label = built.Labels[column]
-	label.Text = tostring(text)
+	Text.set(label, tostring(text))
 	if color then
 		self.Ctx.Theme:Paint(label, color)
 	else

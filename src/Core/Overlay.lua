@@ -1,5 +1,6 @@
 local GuiService = game:GetService("GuiService")
 local UserInputService = game:GetService("UserInputService")
+local Text = require("../Utilities/Text")
 
 local Overlay = {}
 Overlay.__index = Overlay
@@ -104,7 +105,7 @@ function Overlay:AttachTooltip(target, text)
 
 	table.insert(connections, target.MouseEnter:Connect(function()
 		self._tipOwner = target
-		self.TipLabel.Text = text
+		Text.set(self.TipLabel, text)
 		follow()
 		self.Tip.Visible = true
 	end))

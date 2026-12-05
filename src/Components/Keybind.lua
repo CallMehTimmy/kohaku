@@ -1,6 +1,7 @@
 local BaseComponent = require("./BaseComponent")
 local Keybinds = require("../Core/Keybinds")
 local Signal = require("../Utilities/Signal")
+local Text = require("../Utilities/Text")
 
 local Binding = {}
 Binding.__index = Binding
@@ -79,7 +80,7 @@ function Binding.new(ctx, holder, options)
 
 	local button = renderer:Button({ Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = self.Chip })
 	button.MouseButton1Click:Connect(function()
-		self.Label.Text = "..."
+		Text.set(self.Label, "...")
 		ctx.Keybinds:Capture(function(key)
 			self:SetKey(key)
 		end)
@@ -109,7 +110,7 @@ function Binding.new(ctx, holder, options)
 end
 
 function Binding:_renderKey()
-	self.Label.Text = Keybinds.keyName(self.Key)
+	Text.set(self.Label, Keybinds.keyName(self.Key))
 	self.Ctx.Theme:Bind(self.Label, "TextColor3", self.Key and "Text" or "TextDim")
 end
 

@@ -1,4 +1,5 @@
 local BaseComponent = require("./BaseComponent")
+local Text = require("../Utilities/Text")
 
 local Button = setmetatable({}, { __index = BaseComponent })
 Button.__index = Button
@@ -66,17 +67,17 @@ function Button:_build(row, entry, index, count)
 
 		if entry.Confirm and os.clock() - state.ArmedAt > CONFIRM_WINDOW then
 			state.ArmedAt = os.clock()
-			label.Text = "Confirm?"
+			Text.set(label, "Confirm?")
 			task.delay(CONFIRM_WINDOW, function()
 				if label.Parent and label.Text == "Confirm?" then
-					label.Text = state.Text
+					Text.set(label, state.Text)
 				end
 			end)
 			return
 		end
 
 		state.ArmedAt = 0
-		label.Text = state.Text
+		Text.set(label, state.Text)
 		if entry.Callback then
 			task.spawn(entry.Callback)
 		end
@@ -89,7 +90,7 @@ end
 function Button:SetText(text, index)
 	local state = self.Buttons[index or 1]
 	state.Text = text
-	state.Label.Text = text
+	Text.set(state.Label, text)
 end
 
 return Button

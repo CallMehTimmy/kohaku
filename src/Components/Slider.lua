@@ -1,5 +1,6 @@
 local BaseComponent = require("./BaseComponent")
 local Dragger = require("../Core/Dragger")
+local Text = require("../Utilities/Text")
 
 local Slider = setmetatable({}, { __index = BaseComponent })
 Slider.__index = Slider
@@ -109,10 +110,10 @@ function Slider:_render(animated)
 	local low, high
 	if self.Range then
 		low, high = self._value[1], self._value[2]
-		self.ValueLabel.Text = self:_format(low) .. " - " .. self:_format(high)
+		Text.set(self.ValueLabel, self:_format(low) .. " - " .. self:_format(high))
 	else
 		low, high = self.Min, self._value
-		self.ValueLabel.Text = self:_format(high)
+		Text.set(self.ValueLabel, self:_format(high))
 	end
 
 	local goal = {

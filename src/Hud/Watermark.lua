@@ -2,6 +2,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local Dragger = require("../Core/Dragger")
+local Text = require("../Utilities/Text")
 
 local Watermark = {}
 Watermark.__index = Watermark
@@ -51,7 +52,7 @@ function Watermark.new(ctx, title, user)
 
 	local frames, elapsed = 0, 0
 	local function render(fps)
-		self.Details.Text = string.format("/  %s  /  %d fps  /  %d ms", user, fps, readPing())
+		Text.set(self.Details, string.format("/  %s  /  %d fps  /  %d ms", user, fps, readPing()))
 	end
 	render(60)
 

@@ -1,5 +1,6 @@
 local Maid = require("../Utilities/Maid")
 local Signal = require("../Utilities/Signal")
+local Text = require("../Utilities/Text")
 
 local BaseComponent = {}
 BaseComponent.__index = BaseComponent
@@ -120,7 +121,7 @@ end
 function BaseComponent:SetText(text)
 	self.Options.Text = text
 	if self.Label then
-		self.Label.Text = text
+		Text.set(self.Label, text)
 	end
 end
 
