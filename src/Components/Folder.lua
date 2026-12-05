@@ -22,9 +22,11 @@ function Folder.new(ctx, container, options)
 	})
 
 	local hit = renderer:Button({ Size = UDim2.fromScale(1, 1), Parent = row })
+	self.Group.OnExpanded = function(expanded)
+		renderer:PointArrow(arrow, expanded and "Down" or "Right")
+	end
 	self.Maid:Give(hit.MouseButton1Click:Connect(function()
 		self.Group:SetExpanded(not self.Group.Expanded)
-		renderer:PointArrow(arrow, self.Group.Expanded and "Down" or "Right")
 	end))
 
 	return self

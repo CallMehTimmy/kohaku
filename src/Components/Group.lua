@@ -71,6 +71,9 @@ function Group:SetExpanded(expanded)
 	if self.Expanded ~= expanded then
 		self.Expanded = expanded
 		self:_resize(true)
+		if self.OnExpanded then
+			self.OnExpanded(expanded)
+		end
 	end
 end
 

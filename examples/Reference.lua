@@ -143,14 +143,15 @@ return function(Library)
 			:AddColorPicker({ Default = Color3.fromRGB(104, 109, 124), Alpha = 77 / 255, Flag = "v_filled_color" })
 		boxGroup:AddDropdown({ Text = "Style", Options = { "Full", "Corner" }, Default = "Full", Flag = "v_style" })
 		players:AddToggle({ Text = "Names", Default = true, Flag = "v_names" })
+			:AddColorPicker({ Default = Color3.fromRGB(227, 227, 227), Flag = "v_names_color" })
 		players:AddToggle({ Text = "Health Bar", Default = true, Flag = "v_health" })
 		players:AddToggle({ Text = "Distance", Flag = "v_distance" })
 		players:AddSlider({ Text = "Render Distance", Min = 0, Max = 5000, Step = 50, Default = 2000, Suffix = "m", Flag = "v_render" })
 
 		local world = visuals:AddSection({ Title = "World", Side = "Right" })
 		world:AddToggle({ Text = "Fullbright", Flag = "v_fullbright" })
-		world:AddSlider({ Text = "Field Of View", Min = 30, Max = 120, Default = 70, Flag = "v_fov" })
-		world:AddDropdown({ Text = "Time", Options = { "Default", "Day", "Night" }, Default = "Default", Flag = "v_time" })
+		world:AddSlider({ Text = "Field Of View", Min = 30, Max = 180, Default = 90, Flag = "v_fov" })
+		world:AddDropdown({ Text = "Sky", Options = { "Default", "Day", "Night" }, Default = "Default", Flag = "v_sky" })
 	end
 
 	local players = Window:AddTab("Players")

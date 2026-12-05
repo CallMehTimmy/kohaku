@@ -1466,12 +1466,23 @@ function Window.new(ctx, options)
 	})
 	self:_buildPattern()
 
+	self.Curtain = renderer:Fill("Background", {
+		Name = "Curtain",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -1, 0, 31),
+		Size = UDim2.new(0, 0, 1, -32),
+		BackgroundTransparency = 1,
+		ZIndex = 4,
+		Parent = self.PageBox,
+	})
+
 	self.TabBar = TabBar.new(ctx, self.PageBox, 30, function(name)
 		for _, tab in self.Tabs do
 			tab.Page.Visible = tab.Name == name
 		end
+		self:_reveal()
 	end)
-	self.TabBar.Frame.ZIndex = 2
+	self.TabBar.Frame.ZIndex = 5
 
 	self:_buildGrips()
 	return self
@@ -1603,14 +1614,14 @@ function Window:_buildPattern()
 		BorderSizePixel = 0,
 		Position = UDim2.fromOffset(1, 1),
 		Size = UDim2.new(1, -2, 1, -2),
-		GroupTransparency = 0.6,
+		GroupTransparency = 0.3,
 		ZIndex = 0,
 		Parent = self.PageBox,
 	})
 
 	local span = 2400
 	for offset = -span / 2, span / 2, 5 do
-		local line = renderer:Fill("Button", {
+		local line = renderer:Fill("TabInactive", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.new(0.5, offset, 0.5, 0),
 			Size = UDim2.fromOffset(2, span),
@@ -1685,6 +1696,16 @@ function Window:_buildGrips()
 		end
 		self.Frame.Size = target(delta)
 	end))
+end
+
+function Window:_reveal()
+	local curtain = self.Curtain
+	curtain.Size = UDim2.new(1, -2, 1, -32)
+	curtain.BackgroundTransparency = 0
+	self.Ctx.Animator:Tween(curtain, {
+		Size = UDim2.new(0, 0, 1, -32),
+		BackgroundTransparency = 1,
+	})
 end
 
 function Window:AddTab(name)
@@ -2716,7 +2737,7 @@ local function buildColors(library, window, section)
 	accent:AddSlider({
 		Text = "Speed",
 		Min = 0,
-		Max = 5,
+		Max = 2.5,
 		Step = 0.1,
 		Default = theme.ShimmerSpeed,
 		Suffix = "x",
@@ -3078,6 +3099,9 @@ function Group:SetExpanded(expanded)
 	if self.Expanded ~= expanded then
 		self.Expanded = expanded
 		self:_resize(true)
+		if self.OnExpanded then
+			self.OnExpanded(expanded)
+		end
 	end
 end
 
@@ -3099,7 +3123,15 @@ function Toggle.new(ctx, container, options)
 		Size = UDim2.fromOffset(12, 12),
 		Parent = row,
 	})
-	self.Fill = ctx.Theme:BindAccent(renderer:Frame({ Size = UDim2.fromScale(1, 1), Parent = self.Box }), true)
+	self.Fill = ctx.Theme:BindAccent(
+		renderer:Frame({
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(0, 0),
+			Parent = self.Box,
+		}),
+		true
+	)
 	self.Fill.BackgroundTransparency = 1
 	self.Glow = self.Fill:FindFirstChildOfClass("UIStroke")
 	self.Glow.Enabled = false
@@ -3128,7 +3160,10 @@ function Toggle:Set(value, silent)
 	local ctx = self.Ctx
 	self.Value = value
 	self.Glow.Enabled = value
-	ctx.Animator:Tween(self.Fill, { BackgroundTransparency = value and ctx.Theme.FillTransparency or 1 }, 0.5)
+	ctx.Animator:Tween(self.Fill, {
+		BackgroundTransparency = value and ctx.Theme.FillTransparency or 1,
+		Size = value and UDim2.fromScale(1, 1) or UDim2.fromScale(0, 0),
+	}, 0.6)
 	ctx.Theme:Bind(self.Label, "TextColor3", value and "Text" or "TextDim")
 
 	if not silent then
@@ -3149,9 +3184,11 @@ function Toggle:AddGroup(options)
 		Parent = button,
 	})
 
+	group.OnExpanded = function(expanded)
+		renderer:PointArrow(arrow, expanded and "Down" or "Right")
+	end
 	self.Maid:Give(button.MouseButton1Click:Connect(function()
 		group:SetExpanded(not group.Expanded)
-		renderer:PointArrow(arrow, group.Expanded and "Down" or "Right")
 	end))
 	self.Maid:Give(group)
 
@@ -3542,6 +3579,10 @@ function Dropdown.new(ctx, container, options)
 		self:_pick(name)
 	end)
 
+	self.Maid:Give(self.Clip:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		self:_reveal()
+	end))
+
 	renderer:Frame({ Size = UDim2.new(1, 0, 0, 4), LayoutOrder = 600, Parent = self.Body })
 
 	self:Register()
@@ -3586,6 +3627,19 @@ function Dropdown:_resize(animated)
 		self.Ctx.Animator:Tween(self.Clip, goal)
 	else
 		self.Clip.Size = goal.Size
+	end
+end
+
+function Dropdown:_reveal()
+	local scroll = self.Open and self.Root:FindFirstAncestorWhichIsA("ScrollingFrame")
+	if not scroll then
+		return
+	end
+
+	local bottom = self.Clip.AbsolutePosition.Y + self.Clip.AbsoluteSize.Y
+	local overflow = bottom - (scroll.AbsolutePosition.Y + scroll.AbsoluteWindowSize.Y)
+	if overflow > 0 then
+		scroll.CanvasPosition += Vector2.new(0, overflow)
 	end
 end
 
@@ -4310,9 +4364,11 @@ function Folder.new(ctx, container, options)
 	})
 
 	local hit = renderer:Button({ Size = UDim2.fromScale(1, 1), Parent = row })
+	self.Group.OnExpanded = function(expanded)
+		renderer:PointArrow(arrow, expanded and "Down" or "Right")
+	end
 	self.Maid:Give(hit.MouseButton1Click:Connect(function()
 		self.Group:SetExpanded(not self.Group.Expanded)
-		renderer:PointArrow(arrow, self.Group.Expanded and "Down" or "Right")
 	end))
 
 	return self

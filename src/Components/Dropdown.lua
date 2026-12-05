@@ -84,6 +84,10 @@ function Dropdown.new(ctx, container, options)
 		self:_pick(name)
 	end)
 
+	self.Maid:Give(self.Clip:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		self:_reveal()
+	end))
+
 	renderer:Frame({ Size = UDim2.new(1, 0, 0, 4), LayoutOrder = 600, Parent = self.Body })
 
 	self:Register()
@@ -128,6 +132,19 @@ function Dropdown:_resize(animated)
 		self.Ctx.Animator:Tween(self.Clip, goal)
 	else
 		self.Clip.Size = goal.Size
+	end
+end
+
+function Dropdown:_reveal()
+	local scroll = self.Open and self.Root:FindFirstAncestorWhichIsA("ScrollingFrame")
+	if not scroll then
+		return
+	end
+
+	local bottom = self.Clip.AbsolutePosition.Y + self.Clip.AbsoluteSize.Y
+	local overflow = bottom - (scroll.AbsolutePosition.Y + scroll.AbsoluteWindowSize.Y)
+	if overflow > 0 then
+		scroll.CanvasPosition += Vector2.new(0, overflow)
 	end
 end
 

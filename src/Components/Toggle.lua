@@ -14,7 +14,15 @@ function Toggle.new(ctx, container, options)
 		Size = UDim2.fromOffset(12, 12),
 		Parent = row,
 	})
-	self.Fill = ctx.Theme:BindAccent(renderer:Frame({ Size = UDim2.fromScale(1, 1), Parent = self.Box }), true)
+	self.Fill = ctx.Theme:BindAccent(
+		renderer:Frame({
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(0, 0),
+			Parent = self.Box,
+		}),
+		true
+	)
 	self.Fill.BackgroundTransparency = 1
 	self.Glow = self.Fill:FindFirstChildOfClass("UIStroke")
 	self.Glow.Enabled = false
@@ -43,7 +51,10 @@ function Toggle:Set(value, silent)
 	local ctx = self.Ctx
 	self.Value = value
 	self.Glow.Enabled = value
-	ctx.Animator:Tween(self.Fill, { BackgroundTransparency = value and ctx.Theme.FillTransparency or 1 }, 0.5)
+	ctx.Animator:Tween(self.Fill, {
+		BackgroundTransparency = value and ctx.Theme.FillTransparency or 1,
+		Size = value and UDim2.fromScale(1, 1) or UDim2.fromScale(0, 0),
+	}, 0.6)
 	ctx.Theme:Bind(self.Label, "TextColor3", value and "Text" or "TextDim")
 
 	if not silent then
@@ -64,9 +75,11 @@ function Toggle:AddGroup(options)
 		Parent = button,
 	})
 
+	group.OnExpanded = function(expanded)
+		renderer:PointArrow(arrow, expanded and "Down" or "Right")
+	end
 	self.Maid:Give(button.MouseButton1Click:Connect(function()
 		group:SetExpanded(not group.Expanded)
-		renderer:PointArrow(arrow, group.Expanded and "Down" or "Right")
 	end))
 	self.Maid:Give(group)
 

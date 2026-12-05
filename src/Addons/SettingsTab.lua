@@ -244,7 +244,7 @@ local function buildColors(library, window, section)
 	accent:AddSlider({
 		Text = "Speed",
 		Min = 0,
-		Max = 5,
+		Max = 2.5,
 		Step = 0.1,
 		Default = theme.ShimmerSpeed,
 		Suffix = "x",
