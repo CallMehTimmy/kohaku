@@ -1,0 +1,9 @@
+{
+  "name": "kohaku-ui",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Kohaku": { "$path": "src" }
+    }
+  }
+}
