@@ -2,30 +2,58 @@ local UserInputService = game:GetService("UserInputService")
 
 local Dragger = {}
 
-function Dragger.attach(ctx, handle, onBegin, onDelta, onEnd)
-	return handle.InputBegan:Connect(function(input)
-		if input.UserInputType ~= Enum.UserInputType.MouseButton1 then
+local function isPress(input)
+	return input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch
+end
+
+local function toPoint(input)
+	return Vector2.new(input.Position.X, input.Position.Y)
+end
+
+function Dragger.track(target, onPoint, onEnd)
+	return target.InputBegan:Connect(function(input)
+		if not isPress(input) then
 			return
 		end
 
-		local origin = ctx.Overlay:Mouse()
-		onBegin()
+		local touch = input.UserInputType == Enum.UserInputType.Touch
+		local point = toPoint(input)
+		onPoint(point, true)
 
 		local moved, ended
 		moved = UserInputService.InputChanged:Connect(function(change)
-			if change.UserInputType == Enum.UserInputType.MouseMovement then
-				onDelta((ctx.Overlay:Mouse() - origin) / ctx.Scale)
+			local follows = if touch then change == input else change.UserInputType == Enum.UserInputType.MouseMovement
+			if follows then
+				point = toPoint(change)
+				onPoint(point, false)
 			end
 		end)
 		ended = UserInputService.InputEnded:Connect(function(release)
-			if release.UserInputType == Enum.UserInputType.MouseButton1 then
+			local finished = if touch then release == input else release.UserInputType == Enum.UserInputType.MouseButton1
+			if finished then
 				moved:Disconnect()
 				ended:Disconnect()
 				if onEnd then
-					onEnd((ctx.Overlay:Mouse() - origin) / ctx.Scale)
+					onEnd(point)
 				end
 			end
 		end)
+	end)
+end
+
+function Dragger.attach(ctx, handle, onBegin, onDelta, onEnd)
+	local origin
+	return Dragger.track(handle, function(point, began)
+		if began then
+			origin = point
+			onBegin()
+		else
+			onDelta((point - origin) / ctx.Scale)
+		end
+	end, function(point)
+		if onEnd then
+			onEnd((point - origin) / ctx.Scale)
+		end
 	end)
 end
 

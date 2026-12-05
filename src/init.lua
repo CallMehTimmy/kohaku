@@ -12,6 +12,7 @@ local KeybindList = require("@self/Hud/KeybindList")
 local Notifications = require("@self/Hud/Notifications")
 local Watermark = require("@self/Hud/Watermark")
 local SettingsTab = require("@self/Addons/SettingsTab")
+local Environment = require("@self/Utilities/Environment")
 local Signal = require("@self/Utilities/Signal")
 
 local Library = {
@@ -37,9 +38,9 @@ local COMPONENTS = {
 }
 
 local function resolveGuiParent()
-	local env = getfenv(0)
-	if typeof(env.gethui) == "function" then
-		return env.gethui()
+	local gethui = Environment.fn("gethui")
+	if gethui then
+		return gethui()
 	end
 
 	local accessible, coreGui = pcall(function()
@@ -80,7 +81,7 @@ function Library:_ensure()
 		ResetOnSpawn = false,
 		DisplayOrder = 9999,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
-		Parent = resolveGuiParent(),
+		Parent = self.GuiParent or resolveGuiParent(),
 	})
 	self.Root = renderer:Frame({ Name = "Root", Size = UDim2.fromScale(1, 1), Parent = self.Gui })
 	self.UIScale = renderer:Create("UIScale", { Parent = self.Root })
@@ -108,8 +109,9 @@ end
 
 function Library:CreateWindow(options)
 	options = options or {}
-	if options.Folder and not self._ready then
-		self.Folder = options.Folder
+	if not self._ready then
+		self.Folder = options.Folder or self.Folder
+		self.GuiParent = options.Parent or self.GuiParent
 	end
 	self:_ensure()
 
@@ -168,7 +170,7 @@ function Library:Unload()
 	end
 	self._ready = false
 
-	for _, window in self.Windows do
+	for _, window in table.clone(self.Windows) do
 		window:Destroy()
 	end
 	if self.Watermark then

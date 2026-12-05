@@ -528,27 +528,49 @@ end
 
 return Renderer
 end function __DARKLUA_BUNDLE_MODULES.e():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.e if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.e=v end return v.c end end do local function __modImpl()
+local Environment = {}
+
+function Environment.get(name)
+	local env = getfenv(0)
+	local value = env[name]
+	if value == nil and typeof(env.getgenv) == "function" then
+		value = env.getgenv()[name]
+	end
+	return value
+end
+
+function Environment.fn(name)
+	local value = Environment.get(name)
+	return typeof(value) == "function" and value or nil
+end
+
+return Environment
+end function __DARKLUA_BUNDLE_MODULES.f():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.f if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.f=v end return v.c end end do local function __modImpl()
 local HttpService = game:GetService("HttpService")
 
+local Environment = __DARKLUA_BUNDLE_MODULES.f()
 local Signal = __DARKLUA_BUNDLE_MODULES.b()
 
 local State = {}
 State.__index = State
 
-local function resolveFileApi()
-	local env = getfenv(0)
-	local api = {
-		write = env.writefile, read = env.readfile, list = env.listfiles,
-		exists = env.isfile, remove = env.delfile, makeFolder = env.makefolder,
-		folderExists = env.isfolder,
-	}
+local INDEX = "_index"
 
-	for _, name in { "write", "read", "list", "exists", "remove", "makeFolder", "folderExists" } do
-		if typeof(api[name]) ~= "function" then
-			return nil
-		end
+local function resolveFileApi()
+	local write, read = Environment.fn("writefile"), Environment.fn("readfile")
+	if not write or not read then
+		return nil
 	end
-	return api
+
+	return {
+		write = write,
+		read = read,
+		list = Environment.fn("listfiles"),
+		exists = Environment.fn("isfile"),
+		remove = Environment.fn("delfile"),
+		makeFolder = Environment.fn("makefolder"),
+		folderExists = Environment.fn("isfolder"),
+	}
 end
 
 function State.new(folder, extension)
@@ -561,12 +583,13 @@ function State.new(folder, extension)
 		_memory = {},
 	}, State)
 
-	if self._files and not self._files.folderExists(folder) then
+	local files = self._files
+	if files and files.makeFolder then
 		local path = ""
 		for part in string.gmatch(folder, "[^/]+") do
 			path = path == "" and part or path .. "/" .. part
-			if not self._files.folderExists(path) then
-				self._files.makeFolder(path)
+			if not (files.folderExists and files.folderExists(path)) then
+				files.makeFolder(path)
 			end
 		end
 	end
@@ -610,10 +633,43 @@ function State:_path(name)
 	return string.format("%s/%s.%s", self.Folder, name, self.Extension)
 end
 
+function State:_readFile(name)
+	local files, path = self._files, self:_path(name)
+	local content
+	if files.exists then
+		content = files.exists(path) and files.read(path) or nil
+	else
+		local ok, result = pcall(files.read, path)
+		content = ok and result or nil
+	end
+	return content ~= "" and content or nil
+end
+
+function State:_index()
+	local encoded = self:_readFile(INDEX)
+	return encoded and HttpService:JSONDecode(encoded) or {}
+end
+
+function State:_track(name, present)
+	if self._files.list or string.sub(name, 1, 1) == "_" then
+		return
+	end
+
+	local names = self:_index()
+	local position = table.find(names, name)
+	if present and not position then
+		table.insert(names, name)
+	elseif not present and position then
+		table.remove(names, position)
+	end
+	self._files.write(self:_path(INDEX), HttpService:JSONEncode(names))
+end
+
 function State:Write(name, data)
 	local encoded = HttpService:JSONEncode(data)
 	if self._files then
 		self._files.write(self:_path(name), encoded)
+		self:_track(name, true)
 	else
 		self._memory[name] = encoded
 	end
@@ -623,8 +679,7 @@ end
 function State:Read(name)
 	local encoded
 	if self._files then
-		local path = self:_path(name)
-		encoded = self._files.exists(path) and self._files.read(path) or nil
+		encoded = self:_readFile(name)
 	else
 		encoded = self._memory[name]
 	end
@@ -636,11 +691,16 @@ function State:Read(name)
 end
 
 function State:Delete(name)
-	if self._files then
-		local path = self:_path(name)
-		if self._files.exists(path) then
-			self._files.remove(path)
+	local files = self._files
+	if files then
+		if files.remove then
+			if self:_readFile(name) then
+				files.remove(self:_path(name))
+			end
+		else
+			files.write(self:_path(name), "")
 		end
+		self:_track(name, false)
 	else
 		self._memory[name] = nil
 	end
@@ -649,14 +709,21 @@ end
 
 function State:List()
 	local names = {}
-	if self._files then
+	local files = self._files
+
+	if files and files.list then
 		local suffix = "." .. self.Extension
-		for _, path in self._files.list(self.Folder) do
+		for _, path in files.list(self.Folder) do
 			local file = string.match(path, "([^/\\]+)$")
 			if string.sub(file, -#suffix) == suffix and string.sub(file, 1, 1) ~= "_" then
-				table.insert(names, string.sub(file, 1, -#suffix - 1))
+				local name = string.sub(file, 1, -#suffix - 1)
+				if self:_readFile(name) then
+					table.insert(names, name)
+				end
 			end
 		end
+	elseif files then
+		names = self:_index()
 	else
 		for name in self._memory do
 			if string.sub(name, 1, 1) ~= "_" then
@@ -664,6 +731,7 @@ function State:List()
 			end
 		end
 	end
+
 	table.sort(names)
 	return names
 end
@@ -674,7 +742,7 @@ function State:Destroy()
 end
 
 return State
-end function __DARKLUA_BUNDLE_MODULES.f():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.f if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.f=v end return v.c end end do local function __modImpl()
+end function __DARKLUA_BUNDLE_MODULES.g():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.g if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.g=v end return v.c end end do local function __modImpl()
 local RunService = game:GetService("RunService")
 
 local Signal = __DARKLUA_BUNDLE_MODULES.b()
@@ -704,9 +772,9 @@ Theme.Presets = {
 		Text = "e2e2e2", TextDim = "767676", TextMuted = "565656",
 	},
 	Snuffhax = {
-		Accent = "e0257a", Shimmer = "ff6aa9", Background = "121212", Header = "1a1a1a",
-		TabInactive = "0f0f0f", Field = "101010", Inset = "090909", Button = "161616",
-		Track = "0b0b0b", Border = "262626", Outline = "050505",
+		Accent = "d14d7d", Shimmer = "f07aa4", Background = "131217", Header = "1a191e",
+		TabInactive = "0f0e13", Field = "100f14", Inset = "09080b", Button = "17161b",
+		Track = "0b0a0d", Border = "262529", Outline = "050506",
 		Text = "e2e2e2", TextDim = "707070", TextMuted = "4a4a4a",
 	},
 	["Tokyo Night"] = {
@@ -949,35 +1017,63 @@ function Theme:Destroy()
 end
 
 return Theme
-end function __DARKLUA_BUNDLE_MODULES.g():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.g if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.g=v end return v.c end end do local function __modImpl()
+end function __DARKLUA_BUNDLE_MODULES.h():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.h if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.h=v end return v.c end end do local function __modImpl()
 local UserInputService = game:GetService("UserInputService")
 
 local Dragger = {}
 
-function Dragger.attach(ctx, handle, onBegin, onDelta, onEnd)
-	return handle.InputBegan:Connect(function(input)
-		if input.UserInputType ~= Enum.UserInputType.MouseButton1 then
+local function isPress(input)
+	return input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch
+end
+
+local function toPoint(input)
+	return Vector2.new(input.Position.X, input.Position.Y)
+end
+
+function Dragger.track(target, onPoint, onEnd)
+	return target.InputBegan:Connect(function(input)
+		if not isPress(input) then
 			return
 		end
 
-		local origin = ctx.Overlay:Mouse()
-		onBegin()
+		local touch = input.UserInputType == Enum.UserInputType.Touch
+		local point = toPoint(input)
+		onPoint(point, true)
 
 		local moved, ended
 		moved = UserInputService.InputChanged:Connect(function(change)
-			if change.UserInputType == Enum.UserInputType.MouseMovement then
-				onDelta((ctx.Overlay:Mouse() - origin) / ctx.Scale)
+			local follows = if touch then change == input else change.UserInputType == Enum.UserInputType.MouseMovement
+			if follows then
+				point = toPoint(change)
+				onPoint(point, false)
 			end
 		end)
 		ended = UserInputService.InputEnded:Connect(function(release)
-			if release.UserInputType == Enum.UserInputType.MouseButton1 then
+			local finished = if touch then release == input else release.UserInputType == Enum.UserInputType.MouseButton1
+			if finished then
 				moved:Disconnect()
 				ended:Disconnect()
 				if onEnd then
-					onEnd((ctx.Overlay:Mouse() - origin) / ctx.Scale)
+					onEnd(point)
 				end
 			end
 		end)
+	end)
+end
+
+function Dragger.attach(ctx, handle, onBegin, onDelta, onEnd)
+	local origin
+	return Dragger.track(handle, function(point, began)
+		if began then
+			origin = point
+			onBegin()
+		else
+			onDelta((point - origin) / ctx.Scale)
+		end
+	end, function(point)
+		if onEnd then
+			onEnd((point - origin) / ctx.Scale)
+		end
 	end)
 end
 
@@ -991,7 +1087,7 @@ function Dragger.makeDraggable(ctx, frame, handle)
 end
 
 return Dragger
-end function __DARKLUA_BUNDLE_MODULES.h():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.h if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.h=v end return v.c end end do local function __modImpl()
+end function __DARKLUA_BUNDLE_MODULES.i():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.i if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.i=v end return v.c end end do local function __modImpl()
 local Maid = {}
 Maid.__index = Maid
 
@@ -1031,7 +1127,7 @@ end
 Maid.Destroy = Maid.Clean
 
 return Maid
-end function __DARKLUA_BUNDLE_MODULES.i():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.i if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.i=v end return v.c end end do local function __modImpl()
+end function __DARKLUA_BUNDLE_MODULES.j():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.j if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.j=v end return v.c end end do local function __modImpl()
 local Container = {}
 Container.__index = Container
 
@@ -1055,7 +1151,12 @@ function Container:Add(kind, options)
 		error(string.format("unknown component %q", tostring(kind)), 2)
 	end
 
-	local component = class.new(self.Ctx, self, options or {})
+	options = options or {}
+	if options.Flag and self.Ctx.State.Flags[options.Flag] then
+		error(string.format("duplicate flag %q", options.Flag), 3)
+	end
+
+	local component = class.new(self.Ctx, self, options)
 	table.insert(self.Components, component)
 	if self.OnAdded then
 		self:OnAdded(component)
@@ -1086,7 +1187,7 @@ function Container:Destroy()
 end
 
 return Container
-end function __DARKLUA_BUNDLE_MODULES.j():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.j if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.j=v end return v.c end end do local function __modImpl()
+end function __DARKLUA_BUNDLE_MODULES.k():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.k if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.k=v end return v.c end end do local function __modImpl()
 local TabBar = {}
 TabBar.__index = TabBar
 
@@ -1182,10 +1283,10 @@ function TabBar:Select(name)
 end
 
 return TabBar
-end function __DARKLUA_BUNDLE_MODULES.k():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.k if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.k=v end return v.c end end do local function __modImpl()
-local Container = __DARKLUA_BUNDLE_MODULES.j()
+end function __DARKLUA_BUNDLE_MODULES.l():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.l if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.l=v end return v.c end end do local function __modImpl()
+local Container = __DARKLUA_BUNDLE_MODULES.k()
 local Signal = __DARKLUA_BUNDLE_MODULES.b()
-local TabBar = __DARKLUA_BUNDLE_MODULES.k()
+local TabBar = __DARKLUA_BUNDLE_MODULES.l()
 
 local Section = setmetatable({}, { __index = Container })
 Section.__index = Section
@@ -1326,8 +1427,8 @@ function Section:Destroy()
 end
 
 return Section
-end function __DARKLUA_BUNDLE_MODULES.l():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.l if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.l=v end return v.c end end do local function __modImpl()
-local Section = __DARKLUA_BUNDLE_MODULES.l()
+end function __DARKLUA_BUNDLE_MODULES.m():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.m if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.m=v end return v.c end end do local function __modImpl()
+local Section = __DARKLUA_BUNDLE_MODULES.m()
 
 local Tab = {}
 Tab.__index = Tab
@@ -1417,11 +1518,11 @@ function Tab:Destroy()
 end
 
 return Tab
-end function __DARKLUA_BUNDLE_MODULES.m():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.m if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.m=v end return v.c end end do local function __modImpl()
-local Dragger = __DARKLUA_BUNDLE_MODULES.h()
-local Maid = __DARKLUA_BUNDLE_MODULES.i()
-local Tab = __DARKLUA_BUNDLE_MODULES.m()
-local TabBar = __DARKLUA_BUNDLE_MODULES.k()
+end function __DARKLUA_BUNDLE_MODULES.n():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.n if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.n=v end return v.c end end do local function __modImpl()
+local Dragger = __DARKLUA_BUNDLE_MODULES.i()
+local Maid = __DARKLUA_BUNDLE_MODULES.j()
+local Tab = __DARKLUA_BUNDLE_MODULES.n()
+local TabBar = __DARKLUA_BUNDLE_MODULES.l()
 
 local Window = {}
 Window.__index = Window
@@ -1740,10 +1841,16 @@ function Window:Destroy()
 		tab:Destroy()
 	end
 	self.Maid:Clean()
+
+	local windows = self.Ctx.Windows
+	local index = table.find(windows, self)
+	if index then
+		table.remove(windows, index)
+	end
 end
 
 return Window
-end function __DARKLUA_BUNDLE_MODULES.n():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.n if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.n=v end return v.c end end do local function __modImpl()
+end function __DARKLUA_BUNDLE_MODULES.o():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.o if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.o=v end return v.c end end do local function __modImpl()
 local Color = {}
 
 function Color.toHex(color, alpha)
@@ -1795,12 +1902,11 @@ function Color.fromRgbaText(text)
 end
 
 return Color
-end function __DARKLUA_BUNDLE_MODULES.o():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.o if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.o=v end return v.c end end do local function __modImpl()
-local UserInputService = game:GetService("UserInputService")
-
-local Color = __DARKLUA_BUNDLE_MODULES.o()
-local Container = __DARKLUA_BUNDLE_MODULES.j()
-local TabBar = __DARKLUA_BUNDLE_MODULES.k()
+end function __DARKLUA_BUNDLE_MODULES.p():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.p if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.p=v end return v.c end end do local function __modImpl()
+local Color = __DARKLUA_BUNDLE_MODULES.p()
+local Container = __DARKLUA_BUNDLE_MODULES.k()
+local Dragger = __DARKLUA_BUNDLE_MODULES.i()
+local TabBar = __DARKLUA_BUNDLE_MODULES.l()
 
 local ColorPopup = {}
 ColorPopup.__index = ColorPopup
@@ -1851,32 +1957,13 @@ function ColorPopup.new(ctx)
 end
 
 function ColorPopup:_drag(target, onMove)
-	local overlay = self.Ctx.Overlay
 	local button = self.Ctx.Renderer:Button({ Size = UDim2.fromScale(1, 1), ZIndex = 6, Parent = target })
-
-	button.MouseButton1Down:Connect(function()
-		local function update()
-			local mouse = overlay:Mouse()
-			local position, size = target.AbsolutePosition, target.AbsoluteSize
-			onMove(
-				math.clamp((mouse.X - position.X) / size.X, 0, 1),
-				math.clamp((mouse.Y - position.Y) / size.Y, 0, 1)
-			)
-		end
-		update()
-
-		local moved, ended
-		moved = UserInputService.InputChanged:Connect(function(input)
-			if input.UserInputType == Enum.UserInputType.MouseMovement then
-				update()
-			end
-		end)
-		ended = UserInputService.InputEnded:Connect(function(input)
-			if input.UserInputType == Enum.UserInputType.MouseButton1 then
-				moved:Disconnect()
-				ended:Disconnect()
-			end
-		end)
+	Dragger.track(button, function(point)
+		local position, size = target.AbsolutePosition, target.AbsoluteSize
+		onMove(
+			math.clamp((point.X - position.X) / size.X, 0, 1),
+			math.clamp((point.Y - position.Y) / size.Y, 0, 1)
+		)
 	end)
 end
 
@@ -2164,8 +2251,8 @@ function ColorPopup:Show(picker)
 end
 
 return ColorPopup
-end function __DARKLUA_BUNDLE_MODULES.p():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.p if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.p=v end return v.c end end do local function __modImpl()
-local Dragger = __DARKLUA_BUNDLE_MODULES.h()
+end function __DARKLUA_BUNDLE_MODULES.q():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.q if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.q=v end return v.c end end do local function __modImpl()
+local Dragger = __DARKLUA_BUNDLE_MODULES.i()
 local Keybinds = __DARKLUA_BUNDLE_MODULES.c()
 
 local KeybindList = {}
@@ -2315,7 +2402,7 @@ function KeybindList:Destroy()
 end
 
 return KeybindList
-end function __DARKLUA_BUNDLE_MODULES.q():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.q if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.q=v end return v.c end end do local function __modImpl()
+end function __DARKLUA_BUNDLE_MODULES.r():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.r if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.r=v end return v.c end end do local function __modImpl()
 local Notifications = {}
 Notifications.__index = Notifications
 
@@ -2401,11 +2488,11 @@ function Notifications:Destroy()
 end
 
 return Notifications
-end function __DARKLUA_BUNDLE_MODULES.r():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.r if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.r=v end return v.c end end do local function __modImpl()
+end function __DARKLUA_BUNDLE_MODULES.s():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.s if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.s=v end return v.c end end do local function __modImpl()
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
-local Stats = game:GetService("Stats")
 
-local Dragger = __DARKLUA_BUNDLE_MODULES.h()
+local Dragger = __DARKLUA_BUNDLE_MODULES.i()
 
 local Watermark = {}
 Watermark.__index = Watermark
@@ -2413,10 +2500,7 @@ Watermark.__index = Watermark
 local HOME = UDim2.fromOffset(214, 118)
 
 local function readPing()
-	local network = Stats:FindFirstChild("Network")
-	local serverStats = network and network:FindFirstChild("ServerStatsItem")
-	local item = serverStats and serverStats:FindFirstChild("Data Ping")
-	return item and math.round(item:GetValue()) or 0
+	return math.round(Players.LocalPlayer:GetNetworkPing() * 1000)
 end
 
 function Watermark.new(ctx, title, user)
@@ -2490,8 +2574,8 @@ function Watermark:Destroy()
 end
 
 return Watermark
-end function __DARKLUA_BUNDLE_MODULES.s():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.s if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.s=v end return v.c end end do local function __modImpl()
-local Theme = __DARKLUA_BUNDLE_MODULES.g()
+end function __DARKLUA_BUNDLE_MODULES.t():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.t if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.t=v end return v.c end end do local function __modImpl()
+local Theme = __DARKLUA_BUNDLE_MODULES.h()
 
 local SettingsTab = {}
 
@@ -2874,8 +2958,8 @@ function SettingsTab.build(library, window, name)
 end
 
 return SettingsTab
-end function __DARKLUA_BUNDLE_MODULES.t():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.t if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.t=v end return v.c end end do local function __modImpl()
-local Maid = __DARKLUA_BUNDLE_MODULES.i()
+end function __DARKLUA_BUNDLE_MODULES.u():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.u if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.u=v end return v.c end end do local function __modImpl()
+local Maid = __DARKLUA_BUNDLE_MODULES.j()
 local Signal = __DARKLUA_BUNDLE_MODULES.b()
 
 local BaseComponent = {}
@@ -3025,8 +3109,8 @@ function BaseComponent:Destroy()
 end
 
 return BaseComponent
-end function __DARKLUA_BUNDLE_MODULES.u():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.u if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.u=v end return v.c end end do local function __modImpl()
-local Container = __DARKLUA_BUNDLE_MODULES.j()
+end function __DARKLUA_BUNDLE_MODULES.v():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.v if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.v=v end return v.c end end do local function __modImpl()
+local Container = __DARKLUA_BUNDLE_MODULES.k()
 
 local Group = setmetatable({}, { __index = Container })
 Group.__index = Group
@@ -3106,9 +3190,9 @@ function Group:SetExpanded(expanded)
 end
 
 return Group
-end function __DARKLUA_BUNDLE_MODULES.v():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.v if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.v=v end return v.c end end do local function __modImpl()
-local BaseComponent = __DARKLUA_BUNDLE_MODULES.u()
-local Group = __DARKLUA_BUNDLE_MODULES.v()
+end function __DARKLUA_BUNDLE_MODULES.w():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.w if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.w=v end return v.c end end do local function __modImpl()
+local BaseComponent = __DARKLUA_BUNDLE_MODULES.v()
+local Group = __DARKLUA_BUNDLE_MODULES.w()
 
 local Toggle = setmetatable({}, { __index = BaseComponent })
 Toggle.__index = Toggle
@@ -3197,10 +3281,9 @@ function Toggle:AddGroup(options)
 end
 
 return Toggle
-end function __DARKLUA_BUNDLE_MODULES.w():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.w if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.w=v end return v.c end end do local function __modImpl()
-local UserInputService = game:GetService("UserInputService")
-
-local BaseComponent = __DARKLUA_BUNDLE_MODULES.u()
+end function __DARKLUA_BUNDLE_MODULES.x():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.x if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.x=v end return v.c end end do local function __modImpl()
+local BaseComponent = __DARKLUA_BUNDLE_MODULES.v()
+local Dragger = __DARKLUA_BUNDLE_MODULES.i()
 
 local Slider = setmetatable({}, { __index = BaseComponent })
 Slider.__index = Slider
@@ -3270,8 +3353,8 @@ function Slider.new(ctx, container, options)
 	})
 
 	local hit = renderer:Button({ Size = UDim2.fromScale(1, 1), ZIndex = 4, Parent = self.Bar })
-	self.Maid:Give(hit.MouseButton1Down:Connect(function()
-		self:_beginDrag()
+	self.Maid:Give(Dragger.track(hit, function(point, began)
+		self:_dragTo(point.X, began)
 	end))
 	self.Maid:Give(plus.MouseButton1Click:Connect(function()
 		self:_nudge(self.Step)
@@ -3367,49 +3450,28 @@ function Slider:_valueAt(x)
 	return self.Min + ratio * (self.Max - self.Min)
 end
 
-function Slider:_beginDrag()
-	local overlay = self.Ctx.Overlay
-	local start = self:_valueAt(overlay:Mouse().X)
+function Slider:_dragTo(x, began)
+	local value = self:_valueAt(x)
+	if not self.Range then
+		self:Set(value)
+		return
+	end
 
-	if self.Range then
+	if began then
 		local low, high = self._value[1], self._value[2]
-		self._handle = math.abs(start - low) < math.abs(start - high) and 1 or 2
+		self._handle = math.abs(value - low) < math.abs(value - high) and 1 or 2
 	end
 
-	local function update()
-		local value = self:_valueAt(overlay:Mouse().X)
-		if self.Range then
-			local range = table.clone(self._value)
-			range[self._handle] = value
-			if range[1] > range[2] then
-				range[self._handle] = range[3 - self._handle]
-			end
-			self:Set(range)
-		else
-			self:Set(value)
-		end
+	local range = table.clone(self._value)
+	range[self._handle] = value
+	if range[1] > range[2] then
+		range[self._handle] = range[3 - self._handle]
 	end
-
-	update()
-
-	local moved, ended
-	moved = UserInputService.InputChanged:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.MouseMovement then
-			update()
-		end
-	end)
-	ended = UserInputService.InputEnded:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.MouseButton1 then
-			moved:Disconnect()
-			ended:Disconnect()
-		end
-	end)
-	self.Maid:Give(moved)
-	self.Maid:Give(ended)
+	self:Set(range)
 end
 
 return Slider
-end function __DARKLUA_BUNDLE_MODULES.x():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.x if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.x=v end return v.c end end do local function __modImpl()
+end function __DARKLUA_BUNDLE_MODULES.y():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.y if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.y=v end return v.c end end do local function __modImpl()
 local OptionList = {}
 OptionList.__index = OptionList
 
@@ -3492,9 +3554,9 @@ function OptionList:Filter(query)
 end
 
 return OptionList
-end function __DARKLUA_BUNDLE_MODULES.y():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.y if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.y=v end return v.c end end do local function __modImpl()
-local BaseComponent = __DARKLUA_BUNDLE_MODULES.u()
-local OptionList = __DARKLUA_BUNDLE_MODULES.y()
+end function __DARKLUA_BUNDLE_MODULES.z():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.z if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.z=v end return v.c end end do local function __modImpl()
+local BaseComponent = __DARKLUA_BUNDLE_MODULES.v()
+local OptionList = __DARKLUA_BUNDLE_MODULES.z()
 
 local Dropdown = setmetatable({}, { __index = BaseComponent })
 Dropdown.__index = Dropdown
@@ -3707,9 +3769,9 @@ function Dropdown:Set(value, silent)
 end
 
 return Dropdown
-end function __DARKLUA_BUNDLE_MODULES.z():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.z if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.z=v end return v.c end end do local function __modImpl()
-local BaseComponent = __DARKLUA_BUNDLE_MODULES.u()
-local OptionList = __DARKLUA_BUNDLE_MODULES.y()
+end function __DARKLUA_BUNDLE_MODULES.A():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.A if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.A=v end return v.c end end do local function __modImpl()
+local BaseComponent = __DARKLUA_BUNDLE_MODULES.v()
+local OptionList = __DARKLUA_BUNDLE_MODULES.z()
 
 local List = setmetatable({}, { __index = BaseComponent })
 List.__index = List
@@ -3782,8 +3844,8 @@ function List:Set(value, silent)
 end
 
 return List
-end function __DARKLUA_BUNDLE_MODULES.A():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.A if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.A=v end return v.c end end do local function __modImpl()
-local BaseComponent = __DARKLUA_BUNDLE_MODULES.u()
+end function __DARKLUA_BUNDLE_MODULES.B():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.B if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.B=v end return v.c end end do local function __modImpl()
+local BaseComponent = __DARKLUA_BUNDLE_MODULES.v()
 
 local Button = setmetatable({}, { __index = BaseComponent })
 Button.__index = Button
@@ -3878,8 +3940,8 @@ function Button:SetText(text, index)
 end
 
 return Button
-end function __DARKLUA_BUNDLE_MODULES.B():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.B if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.B=v end return v.c end end do local function __modImpl()
-local BaseComponent = __DARKLUA_BUNDLE_MODULES.u()
+end function __DARKLUA_BUNDLE_MODULES.C():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.C if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.C=v end return v.c end end do local function __modImpl()
+local BaseComponent = __DARKLUA_BUNDLE_MODULES.v()
 
 local Input = setmetatable({}, { __index = BaseComponent })
 Input.__index = Input
@@ -3954,8 +4016,8 @@ function Input:Set(value, silent)
 end
 
 return Input
-end function __DARKLUA_BUNDLE_MODULES.C():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.C if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.C=v end return v.c end end do local function __modImpl()
-local BaseComponent = __DARKLUA_BUNDLE_MODULES.u()
+end function __DARKLUA_BUNDLE_MODULES.D():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.D if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.D=v end return v.c end end do local function __modImpl()
+local BaseComponent = __DARKLUA_BUNDLE_MODULES.v()
 local Keybinds = __DARKLUA_BUNDLE_MODULES.c()
 local Signal = __DARKLUA_BUNDLE_MODULES.b()
 
@@ -4041,7 +4103,7 @@ function Binding.new(ctx, holder, options)
 			self:SetKey(key)
 		end)
 	end)
-	button.MouseButton2Click:Connect(function()
+	local function openModes()
 		local menu = modeMenu(ctx)
 		menu.Target = self
 		for mode, label in menu.Labels do
@@ -4049,7 +4111,9 @@ function Binding.new(ctx, holder, options)
 		end
 		ctx.Overlay:PlaceBelow(menu.Frame, self.Chip, Vector2.new(0, 3))
 		ctx.Overlay:Open(self, menu.Frame)
-	end)
+	end
+	button.MouseButton2Click:Connect(openModes)
+	button.TouchLongPress:Connect(openModes)
 
 	self:_renderKey()
 	ctx.Keybinds:Add(self)
@@ -4146,11 +4210,11 @@ function Keybind.new(ctx, container, options)
 end
 
 return Keybind
-end function __DARKLUA_BUNDLE_MODULES.D():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.D if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.D=v end return v.c end end do local function __modImpl()
+end function __DARKLUA_BUNDLE_MODULES.E():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.E if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.E=v end return v.c end end do local function __modImpl()
 local RunService = game:GetService("RunService")
 
-local BaseComponent = __DARKLUA_BUNDLE_MODULES.u()
-local Color = __DARKLUA_BUNDLE_MODULES.o()
+local BaseComponent = __DARKLUA_BUNDLE_MODULES.v()
+local Color = __DARKLUA_BUNDLE_MODULES.p()
 local Signal = __DARKLUA_BUNDLE_MODULES.b()
 
 local Picker = {}
@@ -4311,8 +4375,8 @@ function ColorPicker.new(ctx, container, options)
 end
 
 return ColorPicker
-end function __DARKLUA_BUNDLE_MODULES.E():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.E if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.E=v end return v.c end end do local function __modImpl()
-local BaseComponent = __DARKLUA_BUNDLE_MODULES.u()
+end function __DARKLUA_BUNDLE_MODULES.F():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.F if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.F=v end return v.c end end do local function __modImpl()
+local BaseComponent = __DARKLUA_BUNDLE_MODULES.v()
 
 local Label = setmetatable({}, { __index = BaseComponent })
 Label.__index = Label
@@ -4339,10 +4403,10 @@ function Label.new(ctx, container, options)
 end
 
 return Label
-end function __DARKLUA_BUNDLE_MODULES.F():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.F if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.F=v end return v.c end end do local function __modImpl()
-local BaseComponent = __DARKLUA_BUNDLE_MODULES.u()
-local Container = __DARKLUA_BUNDLE_MODULES.j()
-local Group = __DARKLUA_BUNDLE_MODULES.v()
+end function __DARKLUA_BUNDLE_MODULES.G():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.G if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.G=v end return v.c end end do local function __modImpl()
+local BaseComponent = __DARKLUA_BUNDLE_MODULES.v()
+local Container = __DARKLUA_BUNDLE_MODULES.k()
+local Group = __DARKLUA_BUNDLE_MODULES.w()
 
 local Folder = setmetatable({}, { __index = BaseComponent })
 Folder.__index = Folder
@@ -4390,8 +4454,8 @@ function Folder:AddButtonRow(buttons)
 end
 
 return Folder
-end function __DARKLUA_BUNDLE_MODULES.G():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.G if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.G=v end return v.c end end do local function __modImpl()
-local BaseComponent = __DARKLUA_BUNDLE_MODULES.u()
+end function __DARKLUA_BUNDLE_MODULES.H():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.H if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.H=v end return v.c end end do local function __modImpl()
+local BaseComponent = __DARKLUA_BUNDLE_MODULES.v()
 
 local Table = setmetatable({}, { __index = BaseComponent })
 Table.__index = Table
@@ -4524,9 +4588,9 @@ function Table:SetCell(row, column, text, color)
 end
 
 return Table
-end function __DARKLUA_BUNDLE_MODULES.H():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.H if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.H=v end return v.c end end do local function __modImpl()
-local BaseComponent = __DARKLUA_BUNDLE_MODULES.u()
-local Container = __DARKLUA_BUNDLE_MODULES.j()
+end function __DARKLUA_BUNDLE_MODULES.I():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.I if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.I=v end return v.c end end do local function __modImpl()
+local BaseComponent = __DARKLUA_BUNDLE_MODULES.v()
+local Container = __DARKLUA_BUNDLE_MODULES.k()
 
 local Split = setmetatable({}, { __index = BaseComponent })
 Split.__index = Split
@@ -4564,21 +4628,22 @@ function Split.new(ctx, container, options)
 end
 
 return Split
-end function __DARKLUA_BUNDLE_MODULES.I():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.I if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.I=v end return v.c end end end
+end function __DARKLUA_BUNDLE_MODULES.J():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.J if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.J=v end return v.c end end end
 local Players = game:GetService("Players")
 
 local Animator = __DARKLUA_BUNDLE_MODULES.a()
 local Keybinds = __DARKLUA_BUNDLE_MODULES.c()
 local Overlay = __DARKLUA_BUNDLE_MODULES.d()
 local Renderer = __DARKLUA_BUNDLE_MODULES.e()
-local State = __DARKLUA_BUNDLE_MODULES.f()
-local Theme = __DARKLUA_BUNDLE_MODULES.g()
-local Window = __DARKLUA_BUNDLE_MODULES.n()
-local ColorPopup = __DARKLUA_BUNDLE_MODULES.p()
-local KeybindList = __DARKLUA_BUNDLE_MODULES.q()
-local Notifications = __DARKLUA_BUNDLE_MODULES.r()
-local Watermark = __DARKLUA_BUNDLE_MODULES.s()
-local SettingsTab = __DARKLUA_BUNDLE_MODULES.t()
+local State = __DARKLUA_BUNDLE_MODULES.g()
+local Theme = __DARKLUA_BUNDLE_MODULES.h()
+local Window = __DARKLUA_BUNDLE_MODULES.o()
+local ColorPopup = __DARKLUA_BUNDLE_MODULES.q()
+local KeybindList = __DARKLUA_BUNDLE_MODULES.r()
+local Notifications = __DARKLUA_BUNDLE_MODULES.s()
+local Watermark = __DARKLUA_BUNDLE_MODULES.t()
+local SettingsTab = __DARKLUA_BUNDLE_MODULES.u()
+local Environment = __DARKLUA_BUNDLE_MODULES.f()
 local Signal = __DARKLUA_BUNDLE_MODULES.b()
 
 local Library = {
@@ -4589,24 +4654,24 @@ local Library = {
 }
 
 local COMPONENTS = {
-	Toggle = __DARKLUA_BUNDLE_MODULES.w(),
-	Slider = __DARKLUA_BUNDLE_MODULES.x(),
-	Dropdown = __DARKLUA_BUNDLE_MODULES.z(),
-	List = __DARKLUA_BUNDLE_MODULES.A(),
-	Button = __DARKLUA_BUNDLE_MODULES.B(),
-	Input = __DARKLUA_BUNDLE_MODULES.C(),
-	Keybind = __DARKLUA_BUNDLE_MODULES.D(),
-	ColorPicker = __DARKLUA_BUNDLE_MODULES.E(),
-	Label = __DARKLUA_BUNDLE_MODULES.F(),
-	Folder = __DARKLUA_BUNDLE_MODULES.G(),
-	Table = __DARKLUA_BUNDLE_MODULES.H(),
-	Split = __DARKLUA_BUNDLE_MODULES.I(),
+	Toggle = __DARKLUA_BUNDLE_MODULES.x(),
+	Slider = __DARKLUA_BUNDLE_MODULES.y(),
+	Dropdown = __DARKLUA_BUNDLE_MODULES.A(),
+	List = __DARKLUA_BUNDLE_MODULES.B(),
+	Button = __DARKLUA_BUNDLE_MODULES.C(),
+	Input = __DARKLUA_BUNDLE_MODULES.D(),
+	Keybind = __DARKLUA_BUNDLE_MODULES.E(),
+	ColorPicker = __DARKLUA_BUNDLE_MODULES.F(),
+	Label = __DARKLUA_BUNDLE_MODULES.G(),
+	Folder = __DARKLUA_BUNDLE_MODULES.H(),
+	Table = __DARKLUA_BUNDLE_MODULES.I(),
+	Split = __DARKLUA_BUNDLE_MODULES.J(),
 }
 
 local function resolveGuiParent()
-	local env = getfenv(0)
-	if typeof(env.gethui) == "function" then
-		return env.gethui()
+	local gethui = Environment.fn("gethui")
+	if gethui then
+		return gethui()
 	end
 
 	local accessible, coreGui = pcall(function()
@@ -4647,7 +4712,7 @@ function Library:_ensure()
 		ResetOnSpawn = false,
 		DisplayOrder = 9999,
 		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
-		Parent = resolveGuiParent(),
+		Parent = self.GuiParent or resolveGuiParent(),
 	})
 	self.Root = renderer:Frame({ Name = "Root", Size = UDim2.fromScale(1, 1), Parent = self.Gui })
 	self.UIScale = renderer:Create("UIScale", { Parent = self.Root })
@@ -4675,8 +4740,9 @@ end
 
 function Library:CreateWindow(options)
 	options = options or {}
-	if options.Folder and not self._ready then
-		self.Folder = options.Folder
+	if not self._ready then
+		self.Folder = options.Folder or self.Folder
+		self.GuiParent = options.Parent or self.GuiParent
 	end
 	self:_ensure()
 
@@ -4735,7 +4801,7 @@ function Library:Unload()
 	end
 	self._ready = false
 
-	for _, window in self.Windows do
+	for _, window in table.clone(self.Windows) do
 		window:Destroy()
 	end
 	if self.Watermark then

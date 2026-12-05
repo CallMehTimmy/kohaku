@@ -320,6 +320,12 @@ function Window:Destroy()
 		tab:Destroy()
 	end
 	self.Maid:Clean()
+
+	local windows = self.Ctx.Windows
+	local index = table.find(windows, self)
+	if index then
+		table.remove(windows, index)
+	end
 end
 
 return Window

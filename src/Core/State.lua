@@ -1,24 +1,28 @@
 local HttpService = game:GetService("HttpService")
 
+local Environment = require("../Utilities/Environment")
 local Signal = require("../Utilities/Signal")
 
 local State = {}
 State.__index = State
 
-local function resolveFileApi()
-	local env = getfenv(0)
-	local api = {
-		write = env.writefile, read = env.readfile, list = env.listfiles,
-		exists = env.isfile, remove = env.delfile, makeFolder = env.makefolder,
-		folderExists = env.isfolder,
-	}
+local INDEX = "_index"
 
-	for _, name in { "write", "read", "list", "exists", "remove", "makeFolder", "folderExists" } do
-		if typeof(api[name]) ~= "function" then
-			return nil
-		end
+local function resolveFileApi()
+	local write, read = Environment.fn("writefile"), Environment.fn("readfile")
+	if not write or not read then
+		return nil
 	end
-	return api
+
+	return {
+		write = write,
+		read = read,
+		list = Environment.fn("listfiles"),
+		exists = Environment.fn("isfile"),
+		remove = Environment.fn("delfile"),
+		makeFolder = Environment.fn("makefolder"),
+		folderExists = Environment.fn("isfolder"),
+	}
 end
 
 function State.new(folder, extension)
@@ -31,12 +35,13 @@ function State.new(folder, extension)
 		_memory = {},
 	}, State)
 
-	if self._files and not self._files.folderExists(folder) then
+	local files = self._files
+	if files and files.makeFolder then
 		local path = ""
 		for part in string.gmatch(folder, "[^/]+") do
 			path = path == "" and part or path .. "/" .. part
-			if not self._files.folderExists(path) then
-				self._files.makeFolder(path)
+			if not (files.folderExists and files.folderExists(path)) then
+				files.makeFolder(path)
 			end
 		end
 	end
@@ -80,10 +85,43 @@ function State:_path(name)
 	return string.format("%s/%s.%s", self.Folder, name, self.Extension)
 end
 
+function State:_readFile(name)
+	local files, path = self._files, self:_path(name)
+	local content
+	if files.exists then
+		content = files.exists(path) and files.read(path) or nil
+	else
+		local ok, result = pcall(files.read, path)
+		content = ok and result or nil
+	end
+	return content ~= "" and content or nil
+end
+
+function State:_index()
+	local encoded = self:_readFile(INDEX)
+	return encoded and HttpService:JSONDecode(encoded) or {}
+end
+
+function State:_track(name, present)
+	if self._files.list or string.sub(name, 1, 1) == "_" then
+		return
+	end
+
+	local names = self:_index()
+	local position = table.find(names, name)
+	if present and not position then
+		table.insert(names, name)
+	elseif not present and position then
+		table.remove(names, position)
+	end
+	self._files.write(self:_path(INDEX), HttpService:JSONEncode(names))
+end
+
 function State:Write(name, data)
 	local encoded = HttpService:JSONEncode(data)
 	if self._files then
 		self._files.write(self:_path(name), encoded)
+		self:_track(name, true)
 	else
 		self._memory[name] = encoded
 	end
@@ -93,8 +131,7 @@ end
 function State:Read(name)
 	local encoded
 	if self._files then
-		local path = self:_path(name)
-		encoded = self._files.exists(path) and self._files.read(path) or nil
+		encoded = self:_readFile(name)
 	else
 		encoded = self._memory[name]
 	end
@@ -106,11 +143,16 @@ function State:Read(name)
 end
 
 function State:Delete(name)
-	if self._files then
-		local path = self:_path(name)
-		if self._files.exists(path) then
-			self._files.remove(path)
+	local files = self._files
+	if files then
+		if files.remove then
+			if self:_readFile(name) then
+				files.remove(self:_path(name))
+			end
+		else
+			files.write(self:_path(name), "")
 		end
+		self:_track(name, false)
 	else
 		self._memory[name] = nil
 	end
@@ -119,14 +161,21 @@ end
 
 function State:List()
 	local names = {}
-	if self._files then
+	local files = self._files
+
+	if files and files.list then
 		local suffix = "." .. self.Extension
-		for _, path in self._files.list(self.Folder) do
+		for _, path in files.list(self.Folder) do
 			local file = string.match(path, "([^/\\]+)$")
 			if string.sub(file, -#suffix) == suffix and string.sub(file, 1, 1) ~= "_" then
-				table.insert(names, string.sub(file, 1, -#suffix - 1))
+				local name = string.sub(file, 1, -#suffix - 1)
+				if self:_readFile(name) then
+					table.insert(names, name)
+				end
 			end
 		end
+	elseif files then
+		names = self:_index()
 	else
 		for name in self._memory do
 			if string.sub(name, 1, 1) ~= "_" then
@@ -134,6 +183,7 @@ function State:List()
 			end
 		end
 	end
+
 	table.sort(names)
 	return names
 end

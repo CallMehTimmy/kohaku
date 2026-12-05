@@ -84,7 +84,7 @@ function Binding.new(ctx, holder, options)
 			self:SetKey(key)
 		end)
 	end)
-	button.MouseButton2Click:Connect(function()
+	local function openModes()
 		local menu = modeMenu(ctx)
 		menu.Target = self
 		for mode, label in menu.Labels do
@@ -92,7 +92,9 @@ function Binding.new(ctx, holder, options)
 		end
 		ctx.Overlay:PlaceBelow(menu.Frame, self.Chip, Vector2.new(0, 3))
 		ctx.Overlay:Open(self, menu.Frame)
-	end)
+	end
+	button.MouseButton2Click:Connect(openModes)
+	button.TouchLongPress:Connect(openModes)
 
 	self:_renderKey()
 	ctx.Keybinds:Add(self)

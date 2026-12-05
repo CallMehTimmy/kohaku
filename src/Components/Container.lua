@@ -21,7 +21,12 @@ function Container:Add(kind, options)
 		error(string.format("unknown component %q", tostring(kind)), 2)
 	end
 
-	local component = class.new(self.Ctx, self, options or {})
+	options = options or {}
+	if options.Flag and self.Ctx.State.Flags[options.Flag] then
+		error(string.format("duplicate flag %q", options.Flag), 3)
+	end
+
+	local component = class.new(self.Ctx, self, options)
 	table.insert(self.Components, component)
 	if self.OnAdded then
 		self:OnAdded(component)

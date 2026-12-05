@@ -27,9 +27,9 @@ Theme.Presets = {
 		Text = "e2e2e2", TextDim = "767676", TextMuted = "565656",
 	},
 	Snuffhax = {
-		Accent = "e0257a", Shimmer = "ff6aa9", Background = "121212", Header = "1a1a1a",
-		TabInactive = "0f0f0f", Field = "101010", Inset = "090909", Button = "161616",
-		Track = "0b0b0b", Border = "262626", Outline = "050505",
+		Accent = "d14d7d", Shimmer = "f07aa4", Background = "131217", Header = "1a191e",
+		TabInactive = "0f0e13", Field = "100f14", Inset = "09080b", Button = "17161b",
+		Track = "0b0a0d", Border = "262529", Outline = "050506",
 		Text = "e2e2e2", TextDim = "707070", TextMuted = "4a4a4a",
 	},
 	["Tokyo Night"] = {

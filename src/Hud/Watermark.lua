@@ -1,5 +1,5 @@
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
-local Stats = game:GetService("Stats")
 
 local Dragger = require("../Core/Dragger")
 
@@ -9,10 +9,7 @@ Watermark.__index = Watermark
 local HOME = UDim2.fromOffset(214, 118)
 
 local function readPing()
-	local network = Stats:FindFirstChild("Network")
-	local serverStats = network and network:FindFirstChild("ServerStatsItem")
-	local item = serverStats and serverStats:FindFirstChild("Data Ping")
-	return item and math.round(item:GetValue()) or 0
+	return math.round(Players.LocalPlayer:GetNetworkPing() * 1000)
 end
 
 function Watermark.new(ctx, title, user)

@@ -21,6 +21,7 @@
 - Config and theme saving with autoload
 - Watermark, keybind list and notifications
 - DPI scaling, draggable + resizable window
+- Mouse and touch input, works on mobile executors
 - Single file, no assets, no dependencies
 
 ## Getting started
@@ -137,6 +138,19 @@ Library.Flags.enabled:Set(false)
 Library.Flags.enabled.Value
 ```
 </details>
+
+## Compatibility
+
+Only `loadstring` and `game:HttpGet` are needed to run it. Everything else is optional and picked up when your executor has it:
+
+| Function | Used for | Without it |
+| --- | --- | --- |
+| `gethui` | hiding the gui | falls back to CoreGui, then PlayerGui |
+| `writefile` / `readfile` | saving configs and themes | kept in memory for the session |
+| `listfiles` | listing saved configs | tracked in an index file |
+| `isfile` / `isfolder` / `makefolder` / `delfile` | file checks and cleanup | handled with fallbacks |
+
+You can also pass your own parent: `Library:CreateWindow({ Parent = someGui })`.
 
 ## Themes
 

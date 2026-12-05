@@ -1,7 +1,6 @@
-local UserInputService = game:GetService("UserInputService")
-
 local Color = require("../Utilities/Color")
 local Container = require("./Container")
+local Dragger = require("../Core/Dragger")
 local TabBar = require("./TabBar")
 
 local ColorPopup = {}
@@ -53,32 +52,13 @@ function ColorPopup.new(ctx)
 end
 
 function ColorPopup:_drag(target, onMove)
-	local overlay = self.Ctx.Overlay
 	local button = self.Ctx.Renderer:Button({ Size = UDim2.fromScale(1, 1), ZIndex = 6, Parent = target })
-
-	button.MouseButton1Down:Connect(function()
-		local function update()
-			local mouse = overlay:Mouse()
-			local position, size = target.AbsolutePosition, target.AbsoluteSize
-			onMove(
-				math.clamp((mouse.X - position.X) / size.X, 0, 1),
-				math.clamp((mouse.Y - position.Y) / size.Y, 0, 1)
-			)
-		end
-		update()
-
-		local moved, ended
-		moved = UserInputService.InputChanged:Connect(function(input)
-			if input.UserInputType == Enum.UserInputType.MouseMovement then
-				update()
-			end
-		end)
-		ended = UserInputService.InputEnded:Connect(function(input)
-			if input.UserInputType == Enum.UserInputType.MouseButton1 then
-				moved:Disconnect()
-				ended:Disconnect()
-			end
-		end)
+	Dragger.track(button, function(point)
+		local position, size = target.AbsolutePosition, target.AbsoluteSize
+		onMove(
+			math.clamp((point.X - position.X) / size.X, 0, 1),
+			math.clamp((point.Y - position.Y) / size.Y, 0, 1)
+		)
 	end)
 end
 

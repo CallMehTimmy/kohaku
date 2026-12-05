@@ -1,6 +1,5 @@
-local UserInputService = game:GetService("UserInputService")
-
 local BaseComponent = require("./BaseComponent")
+local Dragger = require("../Core/Dragger")
 
 local Slider = setmetatable({}, { __index = BaseComponent })
 Slider.__index = Slider
@@ -70,8 +69,8 @@ function Slider.new(ctx, container, options)
 	})
 
 	local hit = renderer:Button({ Size = UDim2.fromScale(1, 1), ZIndex = 4, Parent = self.Bar })
-	self.Maid:Give(hit.MouseButton1Down:Connect(function()
-		self:_beginDrag()
+	self.Maid:Give(Dragger.track(hit, function(point, began)
+		self:_dragTo(point.X, began)
 	end))
 	self.Maid:Give(plus.MouseButton1Click:Connect(function()
 		self:_nudge(self.Step)
@@ -167,45 +166,24 @@ function Slider:_valueAt(x)
 	return self.Min + ratio * (self.Max - self.Min)
 end
 
-function Slider:_beginDrag()
-	local overlay = self.Ctx.Overlay
-	local start = self:_valueAt(overlay:Mouse().X)
+function Slider:_dragTo(x, began)
+	local value = self:_valueAt(x)
+	if not self.Range then
+		self:Set(value)
+		return
+	end
 
-	if self.Range then
+	if began then
 		local low, high = self._value[1], self._value[2]
-		self._handle = math.abs(start - low) < math.abs(start - high) and 1 or 2
+		self._handle = math.abs(value - low) < math.abs(value - high) and 1 or 2
 	end
 
-	local function update()
-		local value = self:_valueAt(overlay:Mouse().X)
-		if self.Range then
-			local range = table.clone(self._value)
-			range[self._handle] = value
-			if range[1] > range[2] then
-				range[self._handle] = range[3 - self._handle]
-			end
-			self:Set(range)
-		else
-			self:Set(value)
-		end
+	local range = table.clone(self._value)
+	range[self._handle] = value
+	if range[1] > range[2] then
+		range[self._handle] = range[3 - self._handle]
 	end
-
-	update()
-
-	local moved, ended
-	moved = UserInputService.InputChanged:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.MouseMovement then
-			update()
-		end
-	end)
-	ended = UserInputService.InputEnded:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.MouseButton1 then
-			moved:Disconnect()
-			ended:Disconnect()
-		end
-	end)
-	self.Maid:Give(moved)
-	self.Maid:Give(ended)
+	self:Set(range)
 end
 
 return Slider
