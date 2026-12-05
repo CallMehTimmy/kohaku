@@ -29,7 +29,7 @@ function Button:_build(row, entry, index, count)
 		ClipsDescendants = true,
 		Parent = row,
 	})
-	local ripple = renderer:Fill("Border", {
+	local ripple = renderer:Fill("Accent", {
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 1),
 		Size = UDim2.new(0, 0, 1, -2),
@@ -49,10 +49,10 @@ function Button:_build(row, entry, index, count)
 
 	local function press()
 		ripple.Size = UDim2.new(0, 0, 1, -2)
-		ripple.BackgroundTransparency = 0
+		ripple.BackgroundTransparency = 0.7
 		ctx.Theme:Bind(label, "TextColor3", "TextDim")
 
-		local grow = ctx.Animator:Tween(ripple, { Size = UDim2.new(1, -2, 1, -2) }, 0.6)
+		local grow = ctx.Animator:Tween(ripple, { Size = UDim2.new(1, -2, 1, -2) }, 2.2)
 		grow.Completed:Once(function(playback)
 			if playback == Enum.PlaybackState.Completed then
 				ctx.Animator:Tween(ripple, { BackgroundTransparency = 1 }, 0.6)

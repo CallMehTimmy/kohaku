@@ -124,7 +124,7 @@ function Table:SetCell(row, column, text, color)
 	local label = built.Labels[column]
 	label.Text = tostring(text)
 	if color then
-		label.TextColor3 = color
+		self.Ctx.Theme:Paint(label, color)
 	else
 		self.Ctx.Theme:Bind(label, "TextColor3", column == 1 and "Text" or "TextDim")
 	end

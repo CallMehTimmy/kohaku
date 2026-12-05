@@ -37,7 +37,7 @@ function Notifications:Push(options)
 		LayoutOrder = self._order,
 		Parent = self.Holder,
 	})
-	local card = renderer:Box("Background", {
+	local card = renderer:Box("Hud", {
 		Position = UDim2.new(-1, 0, 0, 0),
 		Size = UDim2.fromOffset(0, height),
 		AutomaticSize = Enum.AutomaticSize.X,

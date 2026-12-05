@@ -13,7 +13,7 @@ function KeybindList.new(ctx)
 	local renderer = ctx.Renderer
 	local self = setmetatable({ Ctx = ctx, ActiveOnly = false, _rows = {} }, KeybindList)
 
-	self.Frame = renderer:Box("Background", {
+	self.Frame = renderer:Box("Hud", {
 		Name = "KeybindList",
 		Position = HOME,
 		Size = UDim2.fromOffset(MIN_WIDTH, TOP + 4),

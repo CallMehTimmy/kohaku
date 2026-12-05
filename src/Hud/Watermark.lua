@@ -16,7 +16,7 @@ function Watermark.new(ctx, title, user)
 	local renderer = ctx.Renderer
 	local self = setmetatable({ Ctx = ctx }, Watermark)
 
-	self.Frame = renderer:Box("Background", {
+	self.Frame = renderer:Box("Hud", {
 		Name = "Watermark",
 		Position = HOME,
 		Size = UDim2.fromOffset(0, 28),

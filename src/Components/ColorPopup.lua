@@ -26,7 +26,7 @@ function ColorPopup.new(ctx)
 	local renderer = ctx.Renderer
 	local self = setmetatable({ Ctx = ctx, _hue = 0, _saturation = 0, _value = 1, _alpha = 1, _editing = "Color" }, ColorPopup)
 
-	self.Frame = renderer:Box("Background", {
+	self.Frame = renderer:Box("Popup", {
 		Name = "ColorPopup",
 		Size = UDim2.fromOffset(WIDTH, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,

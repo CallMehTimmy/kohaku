@@ -4,7 +4,7 @@ local SettingsTab = {}
 
 local EASING = { "Exponential", "Quad", "Cubic", "Quart", "Quint", "Sine", "Circular", "Back", "Linear" }
 local FONT_SIZES = { "11 px", "12 px", "13 px", "14 px", "15 px", "16 px" }
-local SCALES = { Auto = 1, ["100%"] = 1, ["125%"] = 1.25, ["150%"] = 1.5, ["175%"] = 1.75, ["200%"] = 2 }
+local SCALES = { Auto = 1, ["100%"] = 1, ["125%"] = 1.22, ["150%"] = 1.464, ["175%"] = 1.708, ["200%"] = 1.952 }
 local SCALE_ORDER = { "Auto", "100%", "125%", "150%", "175%", "200%" }
 local AUTOLOAD = "_autoload"
 
@@ -300,6 +300,12 @@ local function buildColors(library, window, section)
 	color(elements, "Border", "Border")
 	color(elements, "Header", "Header")
 	color(elements, "Inactive Tab", "TabInactive")
+
+	local popups = section:AddFolder({ Text = "Popups" })
+	color(popups, "Background", "Popup")
+
+	local hud = section:AddFolder({ Text = "HUD" })
+	color(hud, "Background", "Hud")
 
 	theme.Changed:Connect(function(token, value)
 		local picker = pickers[token]

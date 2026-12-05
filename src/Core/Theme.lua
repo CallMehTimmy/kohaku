@@ -90,6 +90,7 @@ Theme.PresetOrder = {
 Theme.Tokens = {
 	"Accent", "Shimmer", "Background", "Header", "TabInactive", "Field", "Inset",
 	"Button", "Track", "Border", "Outline", "Text", "TextDim", "TextMuted",
+	"Popup", "Hud",
 }
 
 local FILL_OPACITY = 0.6
@@ -109,6 +110,7 @@ function Theme.new()
 		_texts = {},
 		_gradients = {},
 		_glows = {},
+		_faces = {},
 	}, Theme)
 
 	self:Apply("Kohaku")
@@ -132,7 +134,24 @@ local function track(registry, instance, value)
 	registry[instance] = value
 end
 
+function Theme:LinkFace(label, face)
+	track(self._faces, label, face)
+end
+
+function Theme:Paint(instance, color)
+	instance = self._faces[instance] or instance
+	local properties = self._colors[instance]
+	if properties then
+		properties.TextColor3 = nil
+	end
+	instance.TextColor3 = color
+end
+
 function Theme:Bind(instance, property, token)
+	if property == "TextColor3" then
+		instance = self._faces[instance] or instance
+	end
+
 	local properties = self._colors[instance]
 	if not properties then
 		properties = {}
@@ -218,10 +237,10 @@ function Theme:Apply(name)
 	end
 
 	self.Name = name
-	for token, value in preset do
-		self.Colors[token] = Color3.fromHex(value)
+	for _, token in Theme.Tokens do
+		self.Colors[token] = Color3.fromHex(preset[token] or preset.Background)
 	end
-	for token in preset do
+	for _, token in Theme.Tokens do
 		self:Set(token, self.Colors[token])
 	end
 end

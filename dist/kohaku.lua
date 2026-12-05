@@ -386,16 +386,47 @@ function Renderer:Box(token, properties)
 	return apply(frame, properties)
 end
 
-function Renderer:Text(token, properties, bold)
+local MIRRORED = {
+	Text = true, TextXAlignment = true, TextYAlignment = true, TextTruncate = true,
+	TextWrapped = true, LineHeight = true, RichText = true,
+}
+
+local function textLabel()
 	local label = Instance.new("TextLabel")
 	label.BackgroundTransparency = 1
 	label.BorderSizePixel = 0
 	label.TextXAlignment = Enum.TextXAlignment.Left
 	label.Text = ""
+	return label
+end
+
+function Renderer:Text(token, properties, bold)
+	local label = textLabel()
+	label.TextColor3 = Color3.new(0, 0, 0)
+	label.TextTransparency = 0.2
+
+	local face = textLabel()
+	face.Name = "Face"
+	face.Position = UDim2.fromOffset(-1, -1)
+	face.Size = UDim2.fromScale(1, 1)
+
 	self.Theme:BindText(label, bold)
+	self.Theme:BindText(face, bold)
+	self.Theme:LinkFace(label, face)
 	self.Theme:Bind(label, "TextColor3", token)
-	self:_shadow(label)
-	return apply(label, properties)
+
+	label.Changed:Connect(function(property)
+		if MIRRORED[property] then
+			face[property] = label[property]
+		end
+	end)
+
+	apply(label, properties)
+	for property in MIRRORED do
+		face[property] = label[property]
+	end
+	face.Parent = label
+	return label
 end
 
 function Renderer:Input(properties)
@@ -454,25 +485,43 @@ end
 
 local ICONS = {
 	Folder = {
-		{ 0, 1, 5, 1, "d9a441" }, { 0, 2, 10, 1, "f2c94c" }, { 0, 3, 10, 5, "f7dc82" },
-		{ 0, 8, 10, 1, "c99a3a" },
+		"4b473b 888478 898164 8a8265 706448 3f3317 191007 261d14 1b1507 181204",
+		"7f7b6f e4e0d4 e0d8bb dfd7ba e7dbbf cfc3a7 b1a89f b4aba2 9b9587 322c1e",
+		"a39e97 f7f2eb e6dfbd f1eac8 fff7c9 fff8ca fffadb fffadb faf2dd 48402b",
+		"a6a19a fcf7f0 ebe4c2 f4edcb fff3c5 fff4c6 fff7d8 fff7d8 f4ecd7 49412c",
+		"a6a298 fcf8ee f4eac1 fff5cc fff5ac fbe9a0 eadd98 e3d691 f6eed7 453d26",
+		"a4a096 fbf7ed eee4bb e3d9b0 e1cf86 e3d188 dccf8a dccf8a e4dcc5 524a33",
+		"847860 f0e4cc e6cf9c dac390 e0bf7a dfbe79 d3bd7c d3bd7c d1c2b1 3f301f",
+		"5a4e36 92866e 9e8754 a7905d a68540 a68540 9d8746 9d8746 9d8e7d 3a2b1a",
 	},
 	Color = {
-		{ 0, 0, 9, 9, "e9eef7" }, { 0, 0, 9, 2, "6f9be8" }, { 5, 4, 4, 5, "5f8fe0" },
-		{ 1, 5, 3, 3, "f2c94c" },
+		"768196 a0abc0 91a4c2 8fa2c0 8a9faf 869bab 8997a6 8593a2 636675 303342",
+		"7a8ca4 acbed6 97c3eb 96c2ea a5b9e7 a3b7e5 abb6d1 a7b2cd 808095 2d2d42",
+		"798ba3 aabcd4 95c1e9 94c0e8 a2b6e4 a0b4e2 a9b4cf aeb9d4 9a9aaf 4d4d62",
+		"7788a7 a6b7d6 9fbde0 9cbadd a9b7c6 a6b4c3 c7cc92 d3d89e bfbca2 77745a",
+		"7182a1 aabbda 9bb9dc 9bb9dc acbac9 b1bfce dadfa5 d7dca2 aeab91 636046",
+		"657994 a8bcd7 9ea6b0 aeb6c0 d9d2a4 ece5b7 e7e8a6 c7c886 7d7c6d 292819",
+		"637792 9bafca 98a0aa bdc5cf f3ecbe e8e1b3 c7c886 b0b16f 6a695a 252415",
+		"66738a 909db4 bebcba c9c7c5 dfc88e c8b177 a09aa1 989299 646181 272444",
+		"445168 5e6b82 bbb9b7 a7a5a3 9e874d 887137 6b656c 655f66 4a4767 1e1b3b",
 	},
 }
 
 function Renderer:Icon(name, properties)
-	local holder = self:Frame({ Size = UDim2.fromOffset(10, 9) })
-	for _, rect in ICONS[name] do
-		self:Create("Frame", {
-			BorderSizePixel = 0,
-			BackgroundColor3 = Color3.fromHex(rect[5]),
-			Position = UDim2.fromOffset(rect[1], rect[2]),
-			Size = UDim2.fromOffset(rect[3], rect[4]),
-			Parent = holder,
-		})
+	local rows = ICONS[name]
+	local holder = self:Frame({ Size = UDim2.fromOffset(10, #rows) })
+	for y, row in rows do
+		local x = 0
+		for pixel in string.gmatch(row, "%x+") do
+			self:Create("Frame", {
+				BorderSizePixel = 0,
+				BackgroundColor3 = Color3.fromHex(pixel),
+				Position = UDim2.fromOffset(x, y - 1),
+				Size = UDim2.fromOffset(1, 1),
+				Parent = holder,
+			})
+			x += 1
+		end
 	end
 	return apply(holder, properties)
 end
@@ -835,6 +884,7 @@ Theme.PresetOrder = {
 Theme.Tokens = {
 	"Accent", "Shimmer", "Background", "Header", "TabInactive", "Field", "Inset",
 	"Button", "Track", "Border", "Outline", "Text", "TextDim", "TextMuted",
+	"Popup", "Hud",
 }
 
 local FILL_OPACITY = 0.6
@@ -854,6 +904,7 @@ function Theme.new()
 		_texts = {},
 		_gradients = {},
 		_glows = {},
+		_faces = {},
 	}, Theme)
 
 	self:Apply("Kohaku")
@@ -877,7 +928,24 @@ local function track(registry, instance, value)
 	registry[instance] = value
 end
 
+function Theme:LinkFace(label, face)
+	track(self._faces, label, face)
+end
+
+function Theme:Paint(instance, color)
+	instance = self._faces[instance] or instance
+	local properties = self._colors[instance]
+	if properties then
+		properties.TextColor3 = nil
+	end
+	instance.TextColor3 = color
+end
+
 function Theme:Bind(instance, property, token)
+	if property == "TextColor3" then
+		instance = self._faces[instance] or instance
+	end
+
 	local properties = self._colors[instance]
 	if not properties then
 		properties = {}
@@ -963,10 +1031,10 @@ function Theme:Apply(name)
 	end
 
 	self.Name = name
-	for token, value in preset do
-		self.Colors[token] = Color3.fromHex(value)
+	for _, token in Theme.Tokens do
+		self.Colors[token] = Color3.fromHex(preset[token] or preset.Background)
 	end
-	for token in preset do
+	for _, token in Theme.Tokens do
 		self:Set(token, self.Colors[token])
 	end
 end
@@ -1931,7 +1999,7 @@ function ColorPopup.new(ctx)
 	local renderer = ctx.Renderer
 	local self = setmetatable({ Ctx = ctx, _hue = 0, _saturation = 0, _value = 1, _alpha = 1, _editing = "Color" }, ColorPopup)
 
-	self.Frame = renderer:Box("Background", {
+	self.Frame = renderer:Box("Popup", {
 		Name = "ColorPopup",
 		Size = UDim2.fromOffset(WIDTH, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
@@ -2267,7 +2335,7 @@ function KeybindList.new(ctx)
 	local renderer = ctx.Renderer
 	local self = setmetatable({ Ctx = ctx, ActiveOnly = false, _rows = {} }, KeybindList)
 
-	self.Frame = renderer:Box("Background", {
+	self.Frame = renderer:Box("Hud", {
 		Name = "KeybindList",
 		Position = HOME,
 		Size = UDim2.fromOffset(MIN_WIDTH, TOP + 4),
@@ -2442,7 +2510,7 @@ function Notifications:Push(options)
 		LayoutOrder = self._order,
 		Parent = self.Holder,
 	})
-	local card = renderer:Box("Background", {
+	local card = renderer:Box("Hud", {
 		Position = UDim2.new(-1, 0, 0, 0),
 		Size = UDim2.fromOffset(0, height),
 		AutomaticSize = Enum.AutomaticSize.X,
@@ -2507,7 +2575,7 @@ function Watermark.new(ctx, title, user)
 	local renderer = ctx.Renderer
 	local self = setmetatable({ Ctx = ctx }, Watermark)
 
-	self.Frame = renderer:Box("Background", {
+	self.Frame = renderer:Box("Hud", {
 		Name = "Watermark",
 		Position = HOME,
 		Size = UDim2.fromOffset(0, 28),
@@ -2581,7 +2649,7 @@ local SettingsTab = {}
 
 local EASING = { "Exponential", "Quad", "Cubic", "Quart", "Quint", "Sine", "Circular", "Back", "Linear" }
 local FONT_SIZES = { "11 px", "12 px", "13 px", "14 px", "15 px", "16 px" }
-local SCALES = { Auto = 1, ["100%"] = 1, ["125%"] = 1.25, ["150%"] = 1.5, ["175%"] = 1.75, ["200%"] = 2 }
+local SCALES = { Auto = 1, ["100%"] = 1, ["125%"] = 1.22, ["150%"] = 1.464, ["175%"] = 1.708, ["200%"] = 1.952 }
 local SCALE_ORDER = { "Auto", "100%", "125%", "150%", "175%", "200%" }
 local AUTOLOAD = "_autoload"
 
@@ -2877,6 +2945,12 @@ local function buildColors(library, window, section)
 	color(elements, "Border", "Border")
 	color(elements, "Header", "Header")
 	color(elements, "Inactive Tab", "TabInactive")
+
+	local popups = section:AddFolder({ Text = "Popups" })
+	color(popups, "Background", "Popup")
+
+	local hud = section:AddFolder({ Text = "HUD" })
+	color(hud, "Background", "Hud")
 
 	theme.Changed:Connect(function(token, value)
 		local picker = pickers[token]
@@ -3876,7 +3950,7 @@ function Button:_build(row, entry, index, count)
 		ClipsDescendants = true,
 		Parent = row,
 	})
-	local ripple = renderer:Fill("Border", {
+	local ripple = renderer:Fill("Accent", {
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 1),
 		Size = UDim2.new(0, 0, 1, -2),
@@ -3896,10 +3970,10 @@ function Button:_build(row, entry, index, count)
 
 	local function press()
 		ripple.Size = UDim2.new(0, 0, 1, -2)
-		ripple.BackgroundTransparency = 0
+		ripple.BackgroundTransparency = 0.7
 		ctx.Theme:Bind(label, "TextColor3", "TextDim")
 
-		local grow = ctx.Animator:Tween(ripple, { Size = UDim2.new(1, -2, 1, -2) }, 0.6)
+		local grow = ctx.Animator:Tween(ripple, { Size = UDim2.new(1, -2, 1, -2) }, 2.2)
 		grow.Completed:Once(function(playback)
 			if playback == Enum.PlaybackState.Completed then
 				ctx.Animator:Tween(ripple, { BackgroundTransparency = 1 }, 0.6)
@@ -4581,7 +4655,7 @@ function Table:SetCell(row, column, text, color)
 	local label = built.Labels[column]
 	label.Text = tostring(text)
 	if color then
-		label.TextColor3 = color
+		self.Ctx.Theme:Paint(label, color)
 	else
 		self.Ctx.Theme:Bind(label, "TextColor3", column == 1 and "Text" or "TextDim")
 	end
