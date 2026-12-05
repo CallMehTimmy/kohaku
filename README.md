@@ -27,7 +27,7 @@
 ## Getting started
 
 ```lua
-local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/pugware1632/kohaku/main/dist/kohaku.lua"))()
+local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/CallMehTimmy/kohaku/main/dist/kohaku.lua"))()
 
 local Window = Library:CreateWindow({
     Title = "kohaku",
@@ -58,7 +58,7 @@ Library:Notify("Loaded", "Welcome back")
 Want to see everything at once? Run the demo:
 
 ```lua
-loadstring(game:HttpGet("https://raw.githubusercontent.com/pugware1632/kohaku/main/dist/reference.lua"))()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/CallMehTimmy/kohaku/main/dist/reference.lua"))()
 ```
 
 ## Screenshots
