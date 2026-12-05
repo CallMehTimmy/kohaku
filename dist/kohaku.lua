@@ -1600,6 +1600,8 @@ end
 
 return Tab
 end function __DARKLUA_BUNDLE_MODULES.o():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.o if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.o=v end return v.c end end do local function __modImpl()
+local Players = game:GetService("Players")
+
 local Dragger = __DARKLUA_BUNDLE_MODULES.j()
 local Maid = __DARKLUA_BUNDLE_MODULES.k()
 local Tab = __DARKLUA_BUNDLE_MODULES.o()
@@ -1774,7 +1776,7 @@ function Window:_buildFooter()
 	self.UserLabel = renderer:Text("Accent", {
 		Size = UDim2.new(0, 0, 1, 0),
 		AutomaticSize = Enum.AutomaticSize.X,
-		Text = options.User or "",
+		Text = options.User or Players.LocalPlayer.Name,
 		LayoutOrder = 2,
 		Parent = left,
 	}, true)

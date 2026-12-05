@@ -1,9 +1,10 @@
 local __DARKLUA_BUNDLE_MODULES={cache={}::any}do do local function __modImpl()return function(Library)
+	local localName = game:GetService("Players").LocalPlayer.Name
+
 	local Window = Library:CreateWindow({
 		Title = "kohaku",
 		Subtitle = os.date("%b %d, %Y"),
 		Build = "Build 1.0",
-		User = "whyar",
 		Size = UDim2.fromOffset(600, 640),
 	})
 
@@ -157,7 +158,7 @@ local __DARKLUA_BUNDLE_MODULES={cache={}::any}do do local function __modImpl()re
 	local players = Window:AddTab("Players")
 	do
 		local roster = {
-			{ "whyar", "None", "Self" }, { "amberline", "Blue", "Neutral" }, { "Bluejay_04", "None", "Neutral" },
+			{ localName, "None", "Self" }, { "amberline", "Blue", "Neutral" }, { "Bluejay_04", "None", "Neutral" },
 			{ "cinderfox", "Red", "Neutral" }, { "Driftwood", "Blue", "Neutral" }, { "EchoVale", "None", "Neutral" },
 			{ "frostbyte_9", "Red", "Neutral" }, { "Glimmerwing", "Blue", "Neutral" },
 			{ "harbor_lights", "None", "Neutral" }, { "IvoryTusk", "Red", "Neutral" }, { "juniperrr", "Blue", "Neutral" },
@@ -1865,6 +1866,8 @@ end
 
 return Tab
 end function __DARKLUA_BUNDLE_MODULES.p():typeof(__modImpl())local v=__DARKLUA_BUNDLE_MODULES.cache.p if not v then v={c=__modImpl()}__DARKLUA_BUNDLE_MODULES.cache.p=v end return v.c end end do local function __modImpl()
+local Players = game:GetService("Players")
+
 local Dragger = __DARKLUA_BUNDLE_MODULES.k()
 local Maid = __DARKLUA_BUNDLE_MODULES.l()
 local Tab = __DARKLUA_BUNDLE_MODULES.p()
@@ -2039,7 +2042,7 @@ function Window:_buildFooter()
 	self.UserLabel = renderer:Text("Accent", {
 		Size = UDim2.new(0, 0, 1, 0),
 		AutomaticSize = Enum.AutomaticSize.X,
-		Text = options.User or "",
+		Text = options.User or Players.LocalPlayer.Name,
 		LayoutOrder = 2,
 		Parent = left,
 	}, true)

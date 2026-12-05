@@ -1,9 +1,10 @@
 return function(Library)
+	local localName = game:GetService("Players").LocalPlayer.Name
+
 	local Window = Library:CreateWindow({
 		Title = "kohaku",
 		Subtitle = os.date("%b %d, %Y"),
 		Build = "Build 1.0",
-		User = "whyar",
 		Size = UDim2.fromOffset(600, 640),
 	})
 
@@ -157,7 +158,7 @@ return function(Library)
 	local players = Window:AddTab("Players")
 	do
 		local roster = {
-			{ "whyar", "None", "Self" }, { "amberline", "Blue", "Neutral" }, { "Bluejay_04", "None", "Neutral" },
+			{ localName, "None", "Self" }, { "amberline", "Blue", "Neutral" }, { "Bluejay_04", "None", "Neutral" },
 			{ "cinderfox", "Red", "Neutral" }, { "Driftwood", "Blue", "Neutral" }, { "EchoVale", "None", "Neutral" },
 			{ "frostbyte_9", "Red", "Neutral" }, { "Glimmerwing", "Blue", "Neutral" },
 			{ "harbor_lights", "None", "Neutral" }, { "IvoryTusk", "Red", "Neutral" }, { "juniperrr", "Blue", "Neutral" },

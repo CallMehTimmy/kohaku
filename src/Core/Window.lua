@@ -1,3 +1,5 @@
+local Players = game:GetService("Players")
+
 local Dragger = require("./Dragger")
 local Maid = require("../Utilities/Maid")
 local Tab = require("../Components/Tab")
@@ -172,7 +174,7 @@ function Window:_buildFooter()
 	self.UserLabel = renderer:Text("Accent", {
 		Size = UDim2.new(0, 0, 1, 0),
 		AutomaticSize = Enum.AutomaticSize.X,
-		Text = options.User or "",
+		Text = options.User or Players.LocalPlayer.Name,
 		LayoutOrder = 2,
 		Parent = left,
 	}, true)
