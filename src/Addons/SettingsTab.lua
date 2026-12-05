@@ -1,4 +1,4 @@
-local Theme = require(script.Parent.Parent.Core.Theme)
+local Theme = require("../Core/Theme")
 
 local SettingsTab = {}
 

@@ -144,13 +144,13 @@ Library.Flags.enabled.Value
 
 ## Building
 
-Source lives in `src/` and gets bundled into `dist/`.
+Source lives in `src/` and gets bundled into `dist/` with [darklua](https://github.com/seaofvoices/darklua).
 
 ```
-python tools/bundle.py
+rokit install
+darklua process src/init.lua dist/kohaku.lua
+darklua process examples/Demo.lua dist/reference.lua
 ```
-
-Using Rojo instead? `default.project.json` is included, just `require(ReplicatedStorage.Kohaku)`.
 
 ## License
 

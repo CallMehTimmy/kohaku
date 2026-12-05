@@ -1,6 +1,6 @@
 local UserInputService = game:GetService("UserInputService")
 
-local Signal = require(script.Parent.Parent.Utilities.Signal)
+local Signal = require("../Utilities/Signal")
 
 local Keybinds = {}
 Keybinds.__index = Keybinds

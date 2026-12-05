@@ -1,6 +1,6 @@
-local Container = require(script.Parent.Container)
-local Signal = require(script.Parent.Parent.Utilities.Signal)
-local TabBar = require(script.Parent.TabBar)
+local Container = require("./Container")
+local Signal = require("../Utilities/Signal")
+local TabBar = require("./TabBar")
 
 local Section = setmetatable({}, { __index = Container })
 Section.__index = Section

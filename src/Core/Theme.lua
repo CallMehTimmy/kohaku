@@ -1,6 +1,6 @@
 local RunService = game:GetService("RunService")
 
-local Signal = require(script.Parent.Parent.Utilities.Signal)
+local Signal = require("../Utilities/Signal")
 
 local Theme = {}
 Theme.__index = Theme

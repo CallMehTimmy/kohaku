@@ -1,5 +1,5 @@
-local Maid = require(script.Parent.Parent.Utilities.Maid)
-local Signal = require(script.Parent.Parent.Utilities.Signal)
+local Maid = require("../Utilities/Maid")
+local Signal = require("../Utilities/Signal")
 
 local BaseComponent = {}
 BaseComponent.__index = BaseComponent

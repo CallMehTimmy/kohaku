@@ -1,4 +1,4 @@
-local BaseComponent = require(script.Parent.BaseComponent)
+local BaseComponent = require("./BaseComponent")
 
 local Label = setmetatable({}, { __index = BaseComponent })
 Label.__index = Label

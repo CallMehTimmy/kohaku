@@ -1,8 +1,8 @@
 local UserInputService = game:GetService("UserInputService")
 
-local Color = require(script.Parent.Parent.Utilities.Color)
-local Container = require(script.Parent.Container)
-local TabBar = require(script.Parent.TabBar)
+local Color = require("../Utilities/Color")
+local Container = require("./Container")
+local TabBar = require("./TabBar")
 
 local ColorPopup = {}
 ColorPopup.__index = ColorPopup

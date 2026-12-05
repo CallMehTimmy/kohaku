@@ -1,6 +1,6 @@
 local HttpService = game:GetService("HttpService")
 
-local Signal = require(script.Parent.Parent.Utilities.Signal)
+local Signal = require("../Utilities/Signal")
 
 local State = {}
 State.__index = State

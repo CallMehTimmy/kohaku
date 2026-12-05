@@ -1,7 +1,7 @@
-local Dragger = require(script.Parent.Dragger)
-local Maid = require(script.Parent.Parent.Utilities.Maid)
-local Tab = require(script.Parent.Parent.Components.Tab)
-local TabBar = require(script.Parent.Parent.Components.TabBar)
+local Dragger = require("./Dragger")
+local Maid = require("../Utilities/Maid")
+local Tab = require("../Components/Tab")
+local TabBar = require("../Components/TabBar")
 
 local Window = {}
 Window.__index = Window

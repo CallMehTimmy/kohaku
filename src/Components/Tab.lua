@@ -1,4 +1,4 @@
-local Section = require(script.Parent.Section)
+local Section = require("./Section")
 
 local Tab = {}
 Tab.__index = Tab

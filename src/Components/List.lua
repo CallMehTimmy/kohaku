@@ -1,5 +1,5 @@
-local BaseComponent = require(script.Parent.BaseComponent)
-local OptionList = require(script.Parent.OptionList)
+local BaseComponent = require("./BaseComponent")
+local OptionList = require("./OptionList")
 
 local List = setmetatable({}, { __index = BaseComponent })
 List.__index = List

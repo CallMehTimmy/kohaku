@@ -1,4 +1,4 @@
-local Container = require(script.Parent.Container)
+local Container = require("./Container")
 
 local Group = setmetatable({}, { __index = Container })
 Group.__index = Group

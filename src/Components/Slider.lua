@@ -1,6 +1,6 @@
 local UserInputService = game:GetService("UserInputService")
 
-local BaseComponent = require(script.Parent.BaseComponent)
+local BaseComponent = require("./BaseComponent")
 
 local Slider = setmetatable({}, { __index = BaseComponent })
 Slider.__index = Slider

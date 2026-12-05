@@ -1,5 +1,5 @@
-local BaseComponent = require(script.Parent.BaseComponent)
-local Group = require(script.Parent.Group)
+local BaseComponent = require("./BaseComponent")
+local Group = require("./Group")
 
 local Toggle = setmetatable({}, { __index = BaseComponent })
 Toggle.__index = Toggle

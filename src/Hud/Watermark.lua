@@ -1,7 +1,7 @@
 local RunService = game:GetService("RunService")
 local Stats = game:GetService("Stats")
 
-local Dragger = require(script.Parent.Parent.Core.Dragger)
+local Dragger = require("../Core/Dragger")
 
 local Watermark = {}
 Watermark.__index = Watermark

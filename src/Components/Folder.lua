@@ -1,6 +1,6 @@
-local BaseComponent = require(script.Parent.BaseComponent)
-local Container = require(script.Parent.Container)
-local Group = require(script.Parent.Group)
+local BaseComponent = require("./BaseComponent")
+local Container = require("./Container")
+local Group = require("./Group")
 
 local Folder = setmetatable({}, { __index = BaseComponent })
 Folder.__index = Folder

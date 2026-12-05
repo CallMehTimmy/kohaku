@@ -1,6 +1,6 @@
-local BaseComponent = require(script.Parent.BaseComponent)
-local Keybinds = require(script.Parent.Parent.Core.Keybinds)
-local Signal = require(script.Parent.Parent.Utilities.Signal)
+local BaseComponent = require("./BaseComponent")
+local Keybinds = require("../Core/Keybinds")
+local Signal = require("../Utilities/Signal")
 
 local Binding = {}
 Binding.__index = Binding

@@ -1,4 +1,4 @@
-local BaseComponent = require(script.Parent.BaseComponent)
+local BaseComponent = require("./BaseComponent")
 
 local Input = setmetatable({}, { __index = BaseComponent })
 Input.__index = Input

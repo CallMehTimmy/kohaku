@@ -1,5 +1,5 @@
-local BaseComponent = require(script.Parent.BaseComponent)
-local Container = require(script.Parent.Container)
+local BaseComponent = require("./BaseComponent")
+local Container = require("./Container")
 
 local Split = setmetatable({}, { __index = BaseComponent })
 Split.__index = Split

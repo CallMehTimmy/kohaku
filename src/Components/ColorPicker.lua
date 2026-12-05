@@ -1,8 +1,8 @@
 local RunService = game:GetService("RunService")
 
-local BaseComponent = require(script.Parent.BaseComponent)
-local Color = require(script.Parent.Parent.Utilities.Color)
-local Signal = require(script.Parent.Parent.Utilities.Signal)
+local BaseComponent = require("./BaseComponent")
+local Color = require("../Utilities/Color")
+local Signal = require("../Utilities/Signal")
 
 local Picker = {}
 Picker.__index = Picker

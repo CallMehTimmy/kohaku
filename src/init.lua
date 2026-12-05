@@ -1,18 +1,18 @@
 local Players = game:GetService("Players")
 
-local Animator = require(script.Animation.Animator)
-local Keybinds = require(script.Core.Keybinds)
-local Overlay = require(script.Core.Overlay)
-local Renderer = require(script.Core.Renderer)
-local State = require(script.Core.State)
-local Theme = require(script.Core.Theme)
-local Window = require(script.Core.Window)
-local ColorPopup = require(script.Components.ColorPopup)
-local KeybindList = require(script.Hud.KeybindList)
-local Notifications = require(script.Hud.Notifications)
-local Watermark = require(script.Hud.Watermark)
-local SettingsTab = require(script.Addons.SettingsTab)
-local Signal = require(script.Utilities.Signal)
+local Animator = require("@self/Animation/Animator")
+local Keybinds = require("@self/Core/Keybinds")
+local Overlay = require("@self/Core/Overlay")
+local Renderer = require("@self/Core/Renderer")
+local State = require("@self/Core/State")
+local Theme = require("@self/Core/Theme")
+local Window = require("@self/Core/Window")
+local ColorPopup = require("@self/Components/ColorPopup")
+local KeybindList = require("@self/Hud/KeybindList")
+local Notifications = require("@self/Hud/Notifications")
+local Watermark = require("@self/Hud/Watermark")
+local SettingsTab = require("@self/Addons/SettingsTab")
+local Signal = require("@self/Utilities/Signal")
 
 local Library = {
 	Version = "1.0.0",
@@ -22,18 +22,18 @@ local Library = {
 }
 
 local COMPONENTS = {
-	Toggle = require(script.Components.Toggle),
-	Slider = require(script.Components.Slider),
-	Dropdown = require(script.Components.Dropdown),
-	List = require(script.Components.List),
-	Button = require(script.Components.Button),
-	Input = require(script.Components.Input),
-	Keybind = require(script.Components.Keybind),
-	ColorPicker = require(script.Components.ColorPicker),
-	Label = require(script.Components.Label),
-	Folder = require(script.Components.Folder),
-	Table = require(script.Components.Table),
-	Split = require(script.Components.Split),
+	Toggle = require("@self/Components/Toggle"),
+	Slider = require("@self/Components/Slider"),
+	Dropdown = require("@self/Components/Dropdown"),
+	List = require("@self/Components/List"),
+	Button = require("@self/Components/Button"),
+	Input = require("@self/Components/Input"),
+	Keybind = require("@self/Components/Keybind"),
+	ColorPicker = require("@self/Components/ColorPicker"),
+	Label = require("@self/Components/Label"),
+	Folder = require("@self/Components/Folder"),
+	Table = require("@self/Components/Table"),
+	Split = require("@self/Components/Split"),
 }
 
 local function resolveGuiParent()

@@ -1,5 +1,5 @@
-local Dragger = require(script.Parent.Parent.Core.Dragger)
-local Keybinds = require(script.Parent.Parent.Core.Keybinds)
+local Dragger = require("../Core/Dragger")
+local Keybinds = require("../Core/Keybinds")
 
 local KeybindList = {}
 KeybindList.__index = KeybindList
