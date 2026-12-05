@@ -61,12 +61,6 @@ Want to see everything at once? Run the demo:
 loadstring(game:HttpGet("https://raw.githubusercontent.com/CallMehTimmy/kohaku/main/dist/reference.lua"))()
 ```
 
-## Screenshots
-
-| Combat | Settings | Players |
-| :---: | :---: | :---: |
-| <img src="assets/combat.png" width="280"> | <img src="assets/settings.png" width="280"> | <img src="assets/players.png" width="280"> |
-
 ## Docs
 
 <details>
